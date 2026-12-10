@@ -853,10 +853,11 @@ class CatalogRepository(
         }
 
         // Synthesise categories from group-title so the UI has something to group by.
+        // VYBRA: en el orden en que aparecen en la lista (países, Argentina primero),
+        // no alfabético.
         val categories = parsed.channels
             .mapNotNull { it.categoryId }
             .distinct()
-            .sorted()
             .mapIndexed { index, name ->
                 Category(
                     id = name,
@@ -880,8 +881,31 @@ class CatalogRepository(
             sourceDao.update(source.copy(epgUrl = parsed.declaredEpgUrl))
         }
 
+        // VYBRA: canales de cine/series en vivo -> pestañas Películas/Series.
+        // Se reemplazan en cada sync para no dejar filas viejas.
+        movieDao.deleteForSource(source.id)
+        seriesDao.deleteForSource(source.id)
+        episodeDao.deleteForSource(source.id)
+        if (parsed.movies.isNotEmpty()) {
+            categoryDao.upsertAll(
+                parsed.movies.mapNotNull { it.categoryId }.distinct().mapIndexed { i, name ->
+                    Category(id = name, sourceId = source.id, name = name, kind = StreamKind.MOVIE, sortIndex = i)
+                }
+            )
+            movieDao.upsertAll(parsed.movies)
+        }
+        if (parsed.series.isNotEmpty()) {
+            categoryDao.upsertAll(
+                parsed.series.mapNotNull { it.categoryId }.distinct().mapIndexed { i, name ->
+                    Category(id = name, sourceId = source.id, name = name, kind = StreamKind.SERIES, sortIndex = i)
+                }
+            )
+            seriesDao.upsertAll(parsed.series)
+            episodeDao.upsertAll(parsed.episodes)
+        }
+
         sourceDao.markCatalogSynced(source.id, nowUtcMillis)
-        return SyncResult.Success(stored.size, 0, 0)
+        return SyncResult.Success(stored.size, parsed.movies.size, parsed.series.size)
     }
 
     /**

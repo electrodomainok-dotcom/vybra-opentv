@@ -1,0 +1,19 @@
+# Vybra TV (base OpenTV)
+
+Fork de [opentvproject/opentv](https://github.com/opentvproject/opentv)
+(GPL-3.0) adaptado al pack VYBRA de Mathias:
+
+- Puerta de activación con código de 8 dígitos del panel VYBRA
+  (Supabase, `validar_codigo_app` p_app='iptv', revalidación 60 s).
+- La fuente es automática: la lista del panel (`tvplay_config`),
+  la misma de la app anterior. El cliente no tipea URLs.
+- Canales de cine/series en vivo (`vybra-genero` en la lista)
+  pueblan las pestañas Películas/Series.
+- Categorías en el orden de la lista (países, Argentina primero).
+- Cartelito de días restantes arriba a la derecha
+  (RPC `estado_codigo_app`).
+- Sin auto-actualización desde OpenTV.
+- Marca Vybra TV (violeta), español por defecto,
+  applicationId `com.vybra.opentv`.
+
+Licencia: GPL-3.0, igual que el proyecto original.

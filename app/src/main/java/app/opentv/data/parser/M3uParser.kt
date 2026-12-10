@@ -6,6 +6,9 @@
 package app.opentv.data.parser
 
 import app.opentv.data.model.Channel
+import app.opentv.data.model.Episode
+import app.opentv.data.model.Movie
+import app.opentv.data.model.Series
 import app.opentv.player.StreamSpec
 import java.io.BufferedReader
 import java.io.InputStream
@@ -29,6 +32,11 @@ object M3uParser {
         /** Value of `url-tvg`/`x-tvg-url` on the #EXTM3U header, if the playlist declares one. */
         val declaredEpgUrl: String?,
         val skippedEntries: Int,
+        /** VYBRA: canales de cine en vivo (vybra-genero="peliculas") como películas. */
+        val movies: List<Movie> = emptyList(),
+        /** VYBRA: canales de series en vivo (vybra-genero="series") como series. */
+        val series: List<Series> = emptyList(),
+        val episodes: List<Episode> = emptyList(),
     )
 
     fun parse(input: InputStream, sourceId: Long): Result =
@@ -39,6 +47,9 @@ object M3uParser {
 
     fun parse(reader: BufferedReader, sourceId: Long): Result {
         val channels = ArrayList<Channel>()
+        val movies = ArrayList<Movie>()
+        val seriesList = ArrayList<Series>()
+        val episodes = ArrayList<Episode>()
         val seenStreamIds = HashSet<String>()
         val seenIdentities = HashSet<String>()
         var declaredEpgUrl: String? = null
@@ -169,6 +180,50 @@ object M3uParser {
                                 streamUrl = withPlaybackExtras(line, pendingHeaders, pendingLicenseType, pendingLicenseKey),
                                 sortIndex = index++,
                             )
+                            // VYBRA: el mismo canal de cine/series también puebla
+                            // las pestañas Películas/Series (en vivo, sin VOD).
+                            when (attributes["vybra-genero"]?.lowercase()) {
+                                "peliculas" -> movies += Movie(
+                                    sourceId = sourceId,
+                                    streamId = streamId,
+                                    name = name,
+                                    categoryId = categoryId,
+                                    posterUrl = (attributes["tvg-logo"] ?: attributes["logo"])
+                                        ?.takeIf { it.isNotBlank() },
+                                    rating = null,
+                                    year = null,
+                                    plot = null,
+                                    durationSeconds = null,
+                                    containerExtension = null,
+                                    streamUrl = line,
+                                )
+                                "series" -> {
+                                    seriesList += Series(
+                                        sourceId = sourceId,
+                                        seriesId = streamId,
+                                        name = name,
+                                        categoryId = categoryId,
+                                        posterUrl = (attributes["tvg-logo"] ?: attributes["logo"])
+                                            ?.takeIf { it.isNotBlank() },
+                                        rating = null,
+                                        year = null,
+                                        plot = null,
+                                    )
+                                    episodes += Episode(
+                                        sourceId = sourceId,
+                                        seriesId = streamId,
+                                        episodeId = streamId,
+                                        season = 1,
+                                        episodeNumber = 1,
+                                        title = "En vivo",
+                                        plot = null,
+                                        durationSeconds = null,
+                                        stillUrl = (attributes["tvg-logo"] ?: attributes["logo"])
+                                            ?.takeIf { it.isNotBlank() },
+                                        streamUrl = line,
+                                    )
+                                }
+                            }
                         }
                     }
                     pendingName = null
@@ -182,7 +237,7 @@ object M3uParser {
             }
         }
 
-        return Result(channels, declaredEpgUrl, skipped)
+        return Result(channels, declaredEpgUrl, skipped, movies, seriesList, episodes)
     }
 
     /**

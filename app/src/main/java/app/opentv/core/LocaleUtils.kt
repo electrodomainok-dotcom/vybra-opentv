@@ -21,8 +21,10 @@ object LocaleUtils {
     fun wrap(base: Context): Context = wrap(base, AppSettings.savedLanguageTag(base))
 
     fun wrap(base: Context, tag: String): Context {
-        if (tag.isBlank()) return base
-        val locale = Locale.forLanguageTag(tag)
+        // VYBRA: español por defecto para los clientes del pack.
+        val effectiveTag = tag.ifBlank { "es" }
+        if (effectiveTag.isBlank()) return base
+        val locale = Locale.forLanguageTag(effectiveTag)
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration)
         config.setLocale(locale)

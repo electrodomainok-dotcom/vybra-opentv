@@ -90,7 +90,18 @@ import app.opentv.ui.vod.MovieDetailScreen
 import app.opentv.ui.vod.PersonScreen
 import app.opentv.ui.vod.SeriesDetailScreen
 import app.opentv.ui.vod.VodPlayerScreen
-import app.opentv.update.UpdateGate
+import app.opentv.data.model.Source
+import app.opentv.data.model.SourceKind
+import app.opentv.gate.ActivationGateScreen
+import app.opentv.gate.DiasRestantesChip
+import app.opentv.gate.REVALIDAR_CADA_MS
+import app.opentv.gate.codigoGuardado
+import app.opentv.gate.esRechazo
+import app.opentv.gate.guardarCodigo
+import app.opentv.gate.mensajePara
+import app.opentv.gate.obtenerDiasRestantes
+import app.opentv.gate.obtenerPlaylistUrlRemota
+import app.opentv.gate.validarCodigo
 import app.opentv.BuildConfig
 
 class MainActivity : ComponentActivity() {
@@ -274,6 +285,51 @@ private fun OpenTvApp(isTelevision: Boolean) {
     val vodViewModel: VodViewModel = viewModel()
     val profilesViewModel: ProfilesViewModel = viewModel()
     val sourcesUi by sourcesViewModel.ui.collectAsState()
+
+    // ---- VYBRA: puerta de activación por código de 8 dígitos ----
+    val gateContext = androidx.compose.ui.platform.LocalContext.current
+    var activado by remember { mutableStateOf(codigoGuardado(gateContext) != null) }
+    var errorGate by remember { mutableStateOf("") }
+    var diasRestantes by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+
+    LaunchedEffect(activado) {
+        if (!activado) return@LaunchedEffect
+        while (true) {
+            val codigo = codigoGuardado(gateContext) ?: break
+            val resultado = validarCodigo(gateContext, codigo)
+            if (esRechazo(resultado)) {
+                guardarCodigo(gateContext, null)
+                errorGate = mensajePara(resultado)
+                activado = false
+                break
+            }
+            diasRestantes = obtenerDiasRestantes(codigo) ?: diasRestantes
+            kotlinx.coroutines.delay(REVALIDAR_CADA_MS)
+        }
+    }
+
+    // La fuente es la lista del panel: se crea/actualiza sola al activar,
+    // el cliente nunca tipea URLs.
+    LaunchedEffect(activado, sourcesUi.loaded) {
+        if (!activado || !sourcesUi.loaded) return@LaunchedEffect
+        val url = obtenerPlaylistUrlRemota()
+        val existente = sourcesUi.sources.firstOrNull { it.name == "Vybra TV" }
+        when {
+            existente == null -> sourcesViewModel.saveAndSync(
+                Source(name = "Vybra TV", kind = SourceKind.M3U, url = url)
+            )
+            existente.url != url -> sourcesViewModel.saveAndSync(existente.copy(url = url))
+        }
+    }
+
+    if (!activado) {
+        ActivationGateScreen(errorExterno = errorGate) { codigo ->
+            guardarCodigo(gateContext, codigo)
+            errorGate = ""
+            activado = true
+        }
+        return
+    }
     val profiles by profilesViewModel.profiles.collectAsState()
     val activeProfileId by profilesViewModel.activeProfileId.collectAsState()
     val activeProfileName = profiles.firstOrNull { it.id == activeProfileId }?.name ?: "Me"
@@ -653,9 +709,18 @@ private fun OpenTvApp(isTelevision: Boolean) {
             }
         }
 
-        // Sits above the whole nav graph so a found update can prompt from any screen. The Play
-        // build is updated by Play itself, so it never looks for one.
-        if (!BuildConfig.PLAY_STORE) UpdateGate()
+        // VYBRA: sin auto-actualización desde OpenTV (actualizaría a la app
+        // original y se perdería la puerta de activación).
+        // Días restantes del servicio, esquina superior derecha.
+        diasRestantes?.let { (dias, horas) ->
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 64.dp, end = 16.dp),
+            ) {
+                DiasRestantesChip(dias = dias, horas = horas)
+            }
+        }
 
         // "About to switch to a recording" banner — shows 30s before an auto-switch fires.
         RecordingSwitchBanner()

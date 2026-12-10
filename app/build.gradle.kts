@@ -11,11 +11,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.opentv"
+        applicationId = "com.vybra.opentv"
         minSdk = 23
         targetSdk = 36
         versionCode = 32
-        versionName = "0.14.6"
+        versionName = "1.0-vybra"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenTV</string>
+    <string name="app_name">Vybra TV</string>
 
     <!-- ============================ Common / reused ============================ -->
     <string name="common_done">Done</string>

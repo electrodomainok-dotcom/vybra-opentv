@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- OpenTV UI translation. Auto-assembled; English fallback for any gap. -->
 <resources>
-    <string name="app_name">OpenTV</string>
+    <string name="app_name">Vybra TV</string>
     <string name="common_done">เสร็จสิ้น</string>
     <string name="common_cancel">ยกเลิก</string>
     <string name="common_back">ย้อนกลับ</string>
