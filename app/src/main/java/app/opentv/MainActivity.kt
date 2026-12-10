@@ -291,6 +291,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
     var activado by remember { mutableStateOf(codigoGuardado(gateContext) != null) }
     var errorGate by remember { mutableStateOf("") }
     var diasRestantes by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var cartelitoVisible by remember { mutableStateOf(true) }
 
     LaunchedEffect(activado) {
         if (!activado) return@LaunchedEffect
@@ -711,17 +712,27 @@ private fun OpenTvApp(isTelevision: Boolean) {
 
         // VYBRA: sin auto-actualización desde OpenTV (actualizaría a la app
         // original y se perdería la puerta de activación).
-        // Días restantes del servicio, esquina superior derecha.
-        // Solo en la pantalla principal: viendo un canal molesta.
-        if (currentBackStackEntry?.destination?.route == Routes.HOME) {
-            diasRestantes?.let { (dias, horas) ->
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 64.dp, end = 16.dp),
-            ) {
-                DiasRestantesChip(dias = dias, horas = horas)
+        // Días restantes del servicio: solo en la pantalla principal y solo
+        // unos segundos al entrar, para no tapar secciones ni molestar
+        // viendo un canal.
+        val enPrincipal = currentBackStackEntry?.destination?.route == Routes.HOME
+        LaunchedEffect(enPrincipal) {
+            if (enPrincipal) {
+                cartelitoVisible = true
+                kotlinx.coroutines.delay(6_000L)
+                cartelitoVisible = false
             }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = enPrincipal && cartelitoVisible && diasRestantes != null,
+            enter = androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut(),
+            modifier = Modifier.align(Alignment.TopEnd),
+        ) {
+            diasRestantes?.let { (dias, horas) ->
+                Box(Modifier.padding(top = 12.dp, end = 16.dp)) {
+                    DiasRestantesChip(dias = dias, horas = horas)
+                }
             }
         }
 
