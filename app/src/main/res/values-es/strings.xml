@@ -144,6 +144,8 @@
     <string name="rec_background_prompt_not_now">Ahora no</string>
     <string name="player_rewind">Retroceder</string>
     <string name="player_pause">Pausa</string>
+    <string name="player_channel_prev">Canal −</string>
+    <string name="player_channel_next">Canal +</string>
     <string name="player_forward">Avanzar</string>
     <string name="player_subtitles">Subtítulos</string>
     <string name="player_audio">Audio</string>

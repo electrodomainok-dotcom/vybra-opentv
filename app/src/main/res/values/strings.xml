@@ -203,6 +203,8 @@
     <!-- ============================ Player controls ============================ -->
     <string name="player_rewind">Rewind</string>
     <string name="player_pause">Pause</string>
+    <string name="player_channel_prev">Channel −</string>
+    <string name="player_channel_next">Channel +</string>
     <string name="player_forward">Forward</string>
     <string name="player_live">LIVE</string>
     <string name="player_guide">Guide</string>

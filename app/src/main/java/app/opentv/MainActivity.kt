@@ -712,13 +712,16 @@ private fun OpenTvApp(isTelevision: Boolean) {
         // VYBRA: sin auto-actualización desde OpenTV (actualizaría a la app
         // original y se perdería la puerta de activación).
         // Días restantes del servicio, esquina superior derecha.
-        diasRestantes?.let { (dias, horas) ->
+        // Solo en la pantalla principal: viendo un canal molesta.
+        if (currentBackStackEntry?.destination?.route == Routes.HOME) {
+            diasRestantes?.let { (dias, horas) ->
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 64.dp, end = 16.dp),
             ) {
                 DiasRestantesChip(dias = dias, horas = horas)
+            }
             }
         }
 

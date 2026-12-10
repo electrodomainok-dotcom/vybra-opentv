@@ -58,6 +58,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Subtitles
@@ -914,6 +916,14 @@ fun PlayerScreen(
                 // (e.g. Favourite -> Remove favourite) never resizes the bar.
                 val labelStyle = MaterialTheme.typography.labelLarge
                 val chips = buildList {
+                    // VYBRA: pasar de canal con el dedo en el celular (en TV ya
+                    // existía con CH+/CH- y flechas del control).
+                    add(ChipSpec(Icons.Filled.SkipPrevious, stringResource(R.string.player_channel_prev), false) {
+                        zapChannel(up = false); interaction++
+                    })
+                    add(ChipSpec(Icons.Filled.SkipNext, stringResource(R.string.player_channel_next), false) {
+                        zapChannel(up = true); interaction++
+                    })
                     if (controller.isSeekable) {
                         add(ChipSpec(Icons.Filled.FastRewind, stringResource(R.string.player_rewind), false) {
                             controller.seekBackward(); interaction++
