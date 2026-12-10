@@ -17,3 +17,5 @@ Fork de [opentvproject/opentv](https://github.com/opentvproject/opentv)
   applicationId `com.vybra.opentv`.
 
 Licencia: GPL-3.0, igual que el proyecto original.
+
+Primera compilación Vybra: 2026-12-10.
