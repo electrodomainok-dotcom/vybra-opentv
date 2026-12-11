@@ -25,7 +25,7 @@ enum class BufferPreset(
     val playbackBufferMillis: Int,
     val rebufferMillis: Int,
 ) {
-    DEFAULT(20_000, 90_000, 2_000, 4_000) // Vybra: arranque rápido, colchón profundo anti-cortes,
+    DEFAULT(20_000, 90_000, 2_000, 4_000), // Vybra: arranque rápido, colchón profundo anti-cortes
     SMALL(5_000, 15_000, 1_000, 2_000),
     MEDIUM(10_000, 30_000, 2_000, 4_000),
     LARGE(30_000, 105_000, 5_000, 10_000),
