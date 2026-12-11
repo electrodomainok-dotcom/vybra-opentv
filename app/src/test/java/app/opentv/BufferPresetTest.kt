@@ -21,7 +21,7 @@ class BufferPresetTest {
     fun `default preserves the tuning the app had`() {
         val preset = BufferPreset.DEFAULT
 
-        assertThat(preset.minBufferMillis).isEqualTo(15_000)
+        assertThat(preset.minBufferMillis).isEqualTo(20_000)
         assertThat(preset.maxBufferMillis).isEqualTo(60_000)
         assertThat(preset.playbackBufferMillis).isEqualTo(2_500)
         assertThat(preset.rebufferMillis).isEqualTo(5_000)

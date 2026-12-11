@@ -629,9 +629,9 @@ class PlayerController(
         const val SWITCH_DEBOUNCE_MILLIS = 350L
         const val SEEK_INCREMENT_MILLIS = 15_000L
         const val INITIAL_BACKOFF_MILLIS = 500L
-        const val MAX_BACKOFF_MILLIS = 8_000L
-        const val MAX_LOAD_RETRIES = 5
-        const val MAX_AUTO_RESTARTS = 3
+        const val MAX_BACKOFF_MILLIS = 5_000L
+        const val MAX_LOAD_RETRIES = 8
+        const val MAX_AUTO_RESTARTS = 5
         const val STARTUP_TIMEOUT_MILLIS = 30_000L
         const val AUTO_RESTART_DELAY_MILLIS = 1_500L
         const val LIVE_TARGET_PREFERENCES = "adaptive_live_targets_v1"
