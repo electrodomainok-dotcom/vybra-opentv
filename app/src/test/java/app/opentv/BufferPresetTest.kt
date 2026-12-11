@@ -22,9 +22,9 @@ class BufferPresetTest {
         val preset = BufferPreset.DEFAULT
 
         assertThat(preset.minBufferMillis).isEqualTo(20_000)
-        assertThat(preset.maxBufferMillis).isEqualTo(60_000)
-        assertThat(preset.playbackBufferMillis).isEqualTo(2_500)
-        assertThat(preset.rebufferMillis).isEqualTo(5_000)
+        assertThat(preset.maxBufferMillis).isEqualTo(90_000)
+        assertThat(preset.playbackBufferMillis).isEqualTo(2_000)
+        assertThat(preset.rebufferMillis).isEqualTo(4_000)
     }
 
     @Test
