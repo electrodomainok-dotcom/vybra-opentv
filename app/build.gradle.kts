@@ -14,7 +14,7 @@ android {
         applicationId = "com.vybra.opentv"
         minSdk = 23
         targetSdk = 36
-        versionCode = 32
+        versionCode = 33
         versionName = "1.0-vybra"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -75,6 +75,20 @@ const val PLAYLIST_URL_POR_DEFECTO =
 fun deviceId(context: Context): String =
     Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "sin-id"
 
+
+/** Nombre legible del equipo para el panel: marca, modelo y Android. */
+fun deviceNombre(): String {
+    val marca = android.os.Build.MANUFACTURER?.trim().orEmpty()
+    val modelo = android.os.Build.MODEL?.trim().orEmpty()
+    val base = when {
+        modelo.isEmpty() -> marca
+        marca.isEmpty() || modelo.startsWith(marca, ignoreCase = true) -> modelo
+        else -> "$marca $modelo"
+    }.replaceFirstChar { it.uppercase() }
+    val android = android.os.Build.VERSION.RELEASE?.trim().orEmpty()
+    return if (android.isEmpty()) base else "$base · Android $android"
+}
+
 fun codigoGuardado(context: Context): String? =
     context.getSharedPreferences(PREFS_ACTIVACION, Context.MODE_PRIVATE)
         .getString(KEY_CODIGO, null)?.ifBlank { null }
@@ -103,6 +117,7 @@ suspend fun validarCodigo(context: Context, codigo: String): String =
                 .put("p_codigo", codigo)
                 .put("p_device", deviceId(context))
                 .put("p_app", APP_ID)
+                .put("p_nombre", deviceNombre())
                 .toString()
             conn.outputStream.use { it.write(body.toByteArray()) }
             if (conn.responseCode !in 200..299) return@withContext "sin_conexion"
