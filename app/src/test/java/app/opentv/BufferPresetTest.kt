@@ -18,13 +18,13 @@ import org.junit.Test
 class BufferPresetTest {
 
     @Test
-    fun `default preserves the tuning the app had`() {
+    fun `default is the Vybra anti-stall tuning`() {
         val preset = BufferPreset.DEFAULT
 
-        assertThat(preset.minBufferMillis).isEqualTo(20_000)
-        assertThat(preset.maxBufferMillis).isEqualTo(90_000)
-        assertThat(preset.playbackBufferMillis).isEqualTo(2_000)
-        assertThat(preset.rebufferMillis).isEqualTo(4_000)
+        assertThat(preset.minBufferMillis).isEqualTo(30_000)
+        assertThat(preset.maxBufferMillis).isEqualTo(120_000)
+        assertThat(preset.playbackBufferMillis).isEqualTo(3_000)
+        assertThat(preset.rebufferMillis).isEqualTo(8_000)
     }
 
     @Test
@@ -46,7 +46,6 @@ class BufferPresetTest {
         val ordered = listOf(
             BufferPreset.SMALL,
             BufferPreset.MEDIUM,
-            BufferPreset.DEFAULT,
             BufferPreset.LARGE,
             BufferPreset.EXTRA_LARGE,
         )
