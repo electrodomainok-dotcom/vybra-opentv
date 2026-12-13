@@ -161,6 +161,11 @@ public final class ExtractorHelper {
      * nunca le pasaba la continuación, así que en los vivos siempre decía
      * "Los comentarios están deshabilitados". Con la continuación del
      * StreamInfo se cargan los mensajes del chat en vivo.
+     *
+     * @param serviceId id del servicio
+     * @param url url del video en vivo
+     * @param liveChatContinuation token de continuación del chat en vivo
+     * @return los mensajes del chat en vivo como comentarios
      */
     public static Single<CommentsInfo> getLiveChatInfo(final int serviceId,
                                                        final String url,
