@@ -152,8 +152,14 @@ public final class ExtractorHelper {
                                                        final boolean forceLoad) {
         checkServiceId(serviceId);
         return checkCache(forceLoad, serviceId, url, InfoCache.Type.COMMENTS,
-                Single.fromCallable(() ->
-                        CommentsInfo.getInfo(NewPipe.getService(serviceId), url)));
+                Single.fromCallable(() -> {
+                    final CommentsInfo info =
+                            CommentsInfo.getInfo(NewPipe.getService(serviceId), url);
+                    // Respaldo Vybra: el extractor marca "deshabilitados" en
+                    // todos los videos; cargamos por Innertube directo.
+                    VybraCommentsFallback.fillIfNeeded(info, url);
+                    return info;
+                }));
     }
 
     /**
@@ -184,8 +190,13 @@ public final class ExtractorHelper {
             final CommentsInfo info,
             final Page nextPage) {
         checkServiceId(serviceId);
-        return Single.fromCallable(() ->
-                CommentsInfo.getMoreItems(NewPipe.getService(serviceId), info, nextPage));
+        return Single.fromCallable(() -> {
+            if (nextPage != null && nextPage.getId() != null
+                    && nextPage.getId().startsWith(VybraCommentsFallback.PAGE_PREFIX)) {
+                return VybraCommentsFallback.loadMore(serviceId, info.getUrl(), nextPage);
+            }
+            return CommentsInfo.getMoreItems(NewPipe.getService(serviceId), info, nextPage);
+        });
     }
 
     public static Single<InfoItemsPage<CommentsInfoItem>> getMoreCommentItems(
@@ -193,8 +204,13 @@ public final class ExtractorHelper {
             final String url,
             final Page nextPage) {
         checkServiceId(serviceId);
-        return Single.fromCallable(() ->
-                CommentsInfo.getMoreItems(NewPipe.getService(serviceId), url, nextPage));
+        return Single.fromCallable(() -> {
+            if (nextPage != null && nextPage.getId() != null
+                    && nextPage.getId().startsWith(VybraCommentsFallback.PAGE_PREFIX)) {
+                return VybraCommentsFallback.loadMore(serviceId, url, nextPage);
+            }
+            return CommentsInfo.getMoreItems(NewPipe.getService(serviceId), url, nextPage);
+        });
     }
 
     public static Single<PlaylistInfo> getPlaylistInfo(final int serviceId,
