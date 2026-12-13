@@ -23,7 +23,7 @@ class BufferPresetTest {
 
         assertThat(preset.minBufferMillis).isEqualTo(45_000)
         assertThat(preset.maxBufferMillis).isEqualTo(120_000)
-        assertThat(preset.playbackBufferMillis).isEqualTo(3_000)
+        assertThat(preset.playbackBufferMillis).isEqualTo(2_500)
         assertThat(preset.rebufferMillis).isEqualTo(10_000)
     }
 
