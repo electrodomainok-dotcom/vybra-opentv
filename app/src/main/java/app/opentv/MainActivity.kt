@@ -93,6 +93,7 @@ import app.opentv.ui.vod.VodPlayerScreen
 import app.opentv.data.model.Source
 import app.opentv.data.model.SourceKind
 import app.opentv.gate.ActivationGateScreen
+import app.opentv.gate.VerificandoCodigoScreen
 import app.opentv.gate.DiasRestantesChip
 import app.opentv.gate.REVALIDAR_CADA_MS
 import app.opentv.gate.codigoGuardado
@@ -288,14 +289,33 @@ private fun OpenTvApp(isTelevision: Boolean) {
 
     // ---- VYBRA: puerta de activación por código de 8 dígitos ----
     val gateContext = androidx.compose.ui.platform.LocalContext.current
-    var activado by remember { mutableStateOf(codigoGuardado(gateContext) != null) }
+    // Nunca se entra directo por tener un código guardado: primero se
+    // revalida contra Supabase (mismo criterio que Vybra Music). Sin
+    // código guardado, o con código vencido/desactivado, va la puerta.
+    var activado by remember { mutableStateOf(false) }
+    var verificandoInicial by remember { mutableStateOf(codigoGuardado(gateContext) != null) }
     var errorGate by remember { mutableStateOf("") }
     var diasRestantes by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var cartelitoVisible by remember { mutableStateOf(true) }
 
+    LaunchedEffect(Unit) {
+        val codigo = codigoGuardado(gateContext) ?: return@LaunchedEffect
+        val resultado = validarCodigo(gateContext, codigo)
+        if (esRechazo(resultado)) {
+            guardarCodigo(gateContext, null)
+            errorGate = mensajePara(resultado)
+        } else {
+            // "ok", o sin conexión con un código ya validado antes.
+            activado = true
+            diasRestantes = obtenerDiasRestantes(codigo) ?: diasRestantes
+        }
+        verificandoInicial = false
+    }
+
     LaunchedEffect(activado) {
         if (!activado) return@LaunchedEffect
         while (true) {
+            kotlinx.coroutines.delay(REVALIDAR_CADA_MS)
             val codigo = codigoGuardado(gateContext) ?: break
             val resultado = validarCodigo(gateContext, codigo)
             if (esRechazo(resultado)) {
@@ -305,7 +325,6 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 break
             }
             diasRestantes = obtenerDiasRestantes(codigo) ?: diasRestantes
-            kotlinx.coroutines.delay(REVALIDAR_CADA_MS)
         }
     }
 
@@ -323,6 +342,10 @@ private fun OpenTvApp(isTelevision: Boolean) {
         }
     }
 
+    if (verificandoInicial) {
+        VerificandoCodigoScreen()
+        return
+    }
     if (!activado) {
         ActivationGateScreen(errorExterno = errorGate) { codigo ->
             guardarCodigo(gateContext, codigo)

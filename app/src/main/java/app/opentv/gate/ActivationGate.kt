@@ -13,6 +13,7 @@ package app.opentv.gate
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,13 +21,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +46,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.opentv.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -186,6 +195,55 @@ fun mensajePara(resultado: String): String = when (resultado) {
     else -> "No se pudo validar. Revisá tu conexión e intentá de nuevo."
 }
 
+/** Pantalla breve mientras se revalida el código guardado al abrir. */
+@Composable
+fun VerificandoCodigoScreen() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(VybraBackground, Color(0xFF2E0A52), VybraBackground)
+                )
+            )
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            painter = painterResource(R.drawable.vybra_logo),
+            contentDescription = "VYBRA",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.width(150.dp).height(112.dp)
+        )
+        Text(
+            "VYBRA",
+            color = Color.White,
+            fontSize = 44.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 4.sp
+        )
+        Text(
+            "TV",
+            color = Color(0xFFB79CFF),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 6.sp,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        CircularProgressIndicator(
+            color = VybraViolet,
+            modifier = Modifier.padding(top = 28.dp)
+        )
+        Text(
+            "Verificando tu código…",
+            color = VybraTextMuted,
+            fontSize = 15.sp,
+            modifier = Modifier.padding(top = 14.dp)
+        )
+    }
+}
+
 @Composable
 fun ActivationGateScreen(errorExterno: String = "", onActivado: (String) -> Unit) {
     val context = LocalContext.current
@@ -202,39 +260,66 @@ fun ActivationGateScreen(errorExterno: String = "", onActivado: (String) -> Unit
         runCatching { focoCodigo.requestFocus() }
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
                     listOf(VybraBackground, Color(0xFF2E0A52), VybraBackground)
                 )
-            ),
-        contentAlignment = Alignment.Center
+            )
+            .padding(28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .padding(28.dp)
-                .border(1.dp, VybraViolet.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
-                .background(Color(0xCC120826), RoundedCornerShape(24.dp))
-                .padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Image(
+                painter = painterResource(R.drawable.vybra_logo),
+                contentDescription = "VYBRA",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.width(150.dp).height(112.dp)
+            )
             Text(
-                text = "Vybra TV",
+                "VYBRA",
                 color = Color.White,
-                fontSize = 40.sp,
+                fontSize = 44.sp,
                 fontWeight = FontWeight.Bold,
+                letterSpacing = 4.sp,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Ingresá tu código de acceso de 8 dígitos",
-                color = VybraTextMuted,
-                fontSize = 17.sp,
-                textAlign = TextAlign.Center
+                "TV",
+                color = Color(0xFFB79CFF),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 6.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Text(
+                "Acceso VYBRA TV",
+                color = Color.White,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 28.dp)
+            )
+            Text(
+                "Tu televisión. Sin límites.",
+                color = Color(0xFFB79CFF),
+                fontSize = 15.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Text(
+                "Ingresá tu código de acceso de 8 dígitos para continuar.",
+                color = Color(0xFFE6DCFF),
+                fontSize = 16.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 22.dp, bottom = 24.dp)
             )
             OutlinedTextField(
                 value = codigo,
@@ -242,20 +327,36 @@ fun ActivationGateScreen(errorExterno: String = "", onActivado: (String) -> Unit
                     codigo = nuevo.filter { it.isDigit() }.take(8)
                     error = ""
                 },
-                placeholder = { Text("Código de 8 dígitos") },
+                label = { Text("Código de 8 dígitos") },
                 singleLine = true,
                 enabled = !validando,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focoCodigo)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                textStyle = TextStyle(
+                    fontSize = 24.sp,
+                    letterSpacing = 6.sp,
+                    textAlign = TextAlign.Center
+                ),
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(0xFF7B1FE0),
+                    unfocusedBorderColor = Color(0xFF7B1FE0),
+                    focusedContainerColor = Color(0xFF241243),
+                    unfocusedContainerColor = Color(0xFF241243),
+                    cursorColor = Color(0xFFB79CFF),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedLabelColor = Color(0xFFB79CFF),
+                    unfocusedLabelColor = Color(0xFF9687BE)
+                ),
+                modifier = Modifier.fillMaxWidth().focusRequester(focoCodigo)
             )
             if (error.isNotEmpty()) {
                 Text(
                     text = error,
                     color = VybraError,
                     fontSize = 15.sp,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 14.dp)
                 )
             }
             Button(
@@ -276,20 +377,30 @@ fun ActivationGateScreen(errorExterno: String = "", onActivado: (String) -> Unit
                         }
                     }
                 },
-                enabled = !validando,
+                enabled = codigo.length == 8 && !validando,
+                shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = VybraViolet,
+                    containerColor = Color(0xFF7B1FE0),
                     contentColor = Color.White
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(54.dp)
             ) {
-                Text(if (validando) "Validando…" else "INGRESAR", fontSize = 17.sp)
+                if (validando) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        modifier = Modifier.height(22.dp).padding(end = 10.dp)
+                    )
+                    Text("Validando…", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                } else {
+                    Text("INGRESAR", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
             }
             Text(
-                text = "El mismo código de tu panel VYBRA",
-                color = VybraCyan.copy(alpha = 0.8f),
+                "Acceso seguro · VYBRA",
+                color = Color(0xFF9687BE),
                 fontSize = 13.sp,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 18.dp)
             )
         }
     }
