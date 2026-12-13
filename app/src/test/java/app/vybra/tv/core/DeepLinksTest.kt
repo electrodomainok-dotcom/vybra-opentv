@@ -13,7 +13,7 @@ class DeepLinksTest {
     @Test fun `reads the query from a search link`() {
         assertEquals("bbc one", DeepLinks.searchQuery("vybratv://search?q=bbc%20one"))
         assertEquals("bbc one", DeepLinks.searchQuery("vybratv://search?q=bbc+one"))
-        assertEquals("sky news", DeepLinks.searchQuery("Vybra TV://Search?query=sky%20news"))
+        assertEquals("sky news", DeepLinks.searchQuery("VYBRATV://Search?query=sky%20news"))
         assertEquals("film", DeepLinks.searchQuery("vybratv://search/?x=1&q=film"))
     }
 
