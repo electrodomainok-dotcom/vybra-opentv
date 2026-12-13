@@ -81,7 +81,7 @@ import app.opentv.data.model.Channel
 import app.opentv.data.model.Movie
 import app.opentv.data.model.Recording
 import app.opentv.data.model.Series
-import app.opentv.ui.channels.HomeScreen
+import app.opentv.ui.channels.VybraLiveScreen
 import app.opentv.ui.downloads.LibraryScreen
 import app.opentv.ui.vod.MoviesScreen
 import app.opentv.ui.vod.MyViewScreen
@@ -188,14 +188,13 @@ fun MainScreen(
                     onOpenSeries = onOpenSeries,
                     onResume = onResume,
                 )
-                Tab.LIVE -> HomeScreen(
+                Tab.LIVE -> VybraLiveScreen(
                     isTelevision = isTelevision,
                     hasSources = hasSources,
                     isSyncing = isSyncing,
                     onPlayChannel = onPlayChannel,
                     onAddSource = onAddSource,
                     onRefresh = onRefresh,
-                    onPlayCatchup = onPlayCatchup,
                 )
                 Tab.MOVIES -> MoviesScreen(
                     onOpenMovie = onOpenMovie,

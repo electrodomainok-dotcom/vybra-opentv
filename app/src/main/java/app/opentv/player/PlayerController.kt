@@ -626,13 +626,13 @@ class PlayerController(
         /** ExoPlayer's "do not retry" sentinel. */
         const val C_TIME_UNSET = androidx.media3.common.C.TIME_UNSET
 
-        const val SWITCH_DEBOUNCE_MILLIS = 350L
+        const val SWITCH_DEBOUNCE_MILLIS = 200L // Vybra: zapping más rápido
         const val SEEK_INCREMENT_MILLIS = 15_000L
         const val INITIAL_BACKOFF_MILLIS = 500L
-        const val MAX_BACKOFF_MILLIS = 5_000L
-        const val MAX_LOAD_RETRIES = 8
-        const val MAX_AUTO_RESTARTS = 5
-        const val STARTUP_TIMEOUT_MILLIS = 30_000L
+        const val MAX_BACKOFF_MILLIS = 8_000L
+        const val MAX_LOAD_RETRIES = 12 // Vybra: más reintentos ante caídas de la fuente
+        const val MAX_AUTO_RESTARTS = 8 // Vybra: recuperación automática más persistente
+        const val STARTUP_TIMEOUT_MILLIS = 45_000L // Vybra: fuentes lentas tienen más margen
         const val AUTO_RESTART_DELAY_MILLIS = 1_500L
         const val LIVE_TARGET_PREFERENCES = "adaptive_live_targets_v1"
 

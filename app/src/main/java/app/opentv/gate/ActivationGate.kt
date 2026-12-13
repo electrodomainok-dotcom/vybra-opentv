@@ -299,19 +299,18 @@ fun ActivationGateScreen(errorExterno: String = "", onActivado: (String) -> Unit
 @Composable
 fun DiasRestantesChip(dias: Int, horas: Int?) {
     val texto = when {
-        dias >= 2 -> "Te quedan $dias días"
-        dias == 1 -> "Te queda 1 día"
-        horas != null && horas >= 1 -> "Te quedan $horas h"
+        dias >= 1 -> "Días restantes: $dias"
+        horas != null && horas >= 1 -> "Días restantes: 0 ($horas h)"
         else -> "Vence hoy"
     }
     Box(
         modifier = Modifier
-            .background(VybraViolet.copy(alpha = 0.22f), RoundedCornerShape(999.dp))
-            .border(1.dp, VybraViolet.copy(alpha = 0.6f), RoundedCornerShape(999.dp))
+            .background(Color(0xFF101A3A).copy(alpha = 0.92f), RoundedCornerShape(999.dp))
+            .border(1.dp, VybraCyan.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(
-            text = "⏳ $texto",
+            text = "📅 $texto",
             color = Color.White,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,

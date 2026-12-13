@@ -21,10 +21,10 @@ class BufferPresetTest {
     fun `default is the Vybra anti-stall tuning`() {
         val preset = BufferPreset.DEFAULT
 
-        assertThat(preset.minBufferMillis).isEqualTo(30_000)
+        assertThat(preset.minBufferMillis).isEqualTo(45_000)
         assertThat(preset.maxBufferMillis).isEqualTo(120_000)
         assertThat(preset.playbackBufferMillis).isEqualTo(3_000)
-        assertThat(preset.rebufferMillis).isEqualTo(8_000)
+        assertThat(preset.rebufferMillis).isEqualTo(10_000)
     }
 
     @Test
