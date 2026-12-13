@@ -22,7 +22,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
-    <!-- Lets OpenTV ask the user to be exempted from battery optimisation ("Doze"). Without the
+    <!-- Lets Vybra TV ask the user to be exempted from battery optimisation ("Doze"). Without the
          exemption Android TV / Fire TV freeze the app during standby and kill an in-progress or
          scheduled recording — this is what lets a capture keep running with the box asleep, the
          same as a set-top box. The user still grants it through the system dialog. -->
@@ -37,7 +37,7 @@
       Lets the app install the update APK it downloads itself. Sideloaded builds get no
       updates from any store, so self-update is the only route new versions reach users.
       The system still shows its own install screen and, first time, asks the user to allow
-      installs from OpenTV — we never install silently.
+      installs from Vybra TV — we never install silently.
     -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -84,7 +84,7 @@
         android:label="@string/app_name"
         android:largeHeap="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.OpenTV"
+        android:theme="@style/Theme.VybraTv"
         android:usesCleartextTraffic="true"
         tools:targetApi="34">
 
@@ -113,7 +113,7 @@
             android:resizeableActivity="true"
             android:supportsPictureInPicture="true"
             android:screenOrientation="fullUser"
-            android:theme="@style/Theme.OpenTV">
+            android:theme="@style/Theme.VybraTv">
 
             <!-- Phones and tablets -->
             <intent-filter>
@@ -128,14 +128,14 @@
             </intent-filter>
 
             <!--
-              opentv://search?q=… opens Search with the text already typed, so a voice-search
-              bridge or assistant routine can hand a spoken query to OpenTV (see core/DeepLinks.kt).
+              vybratv://search?q=… opens Search with the text already typed, so a voice-search
+              bridge or assistant routine can hand a spoken query to Vybra TV (see core/DeepLinks.kt).
             -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="opentv" android:host="search" />
+                <data android:scheme="vybratv" android:host="search" />
             </intent-filter>
         </activity>
 

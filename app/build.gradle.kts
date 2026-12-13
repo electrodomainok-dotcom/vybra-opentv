@@ -7,15 +7,15 @@ plugins {
 }
 
 android {
-    namespace = "app.opentv"
+    namespace = "app.vybra.tv"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.vybra.opentv"
+        applicationId = "com.vybra.tv"
         minSdk = 23
         targetSdk = 36
-        versionCode = 37
-        versionName = "1.0-vybra"
+        versionCode = 38
+        versionName = "vybra-38"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -81,7 +81,8 @@ android {
                 }
         }
         debug {
-            applicationIdSuffix = ".debug"
+            // VYBRA: sin sufijo ".debug" — el paquete publicado es com.vybra.tv
+            // también en el build que compila Actions y firma Mathias.
             isMinifyEnabled = false
         }
     }

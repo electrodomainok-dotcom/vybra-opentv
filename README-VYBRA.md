@@ -12,9 +12,14 @@ Fork de [opentvproject/opentv](https://github.com/opentvproject/opentv)
 - Categorías en el orden de la lista (países, Argentina primero).
 - Cartelito de días restantes arriba a la derecha
   (RPC `estado_codigo_app`).
-- Sin auto-actualización desde OpenTV.
+- Sin auto-actualización desde el upstream.
 - Marca Vybra TV (violeta), español por defecto,
-  applicationId `com.vybra.opentv`.
+  applicationId `com.vybra.tv`, namespace `app.vybra.tv` (v38).
+- Señales suplentes: un canal puede declarar
+  `vybra-backup="url1|url2"` en su `#EXTINF` (o `vybra-backup-1`,
+  `vybra-backup-2`, …). Si la principal falla al abrir o se corta, la app
+  prueba las suplentes en orden, sola; el próximo zapping vuelve a la
+  principal. Las suplentes son URLs peladas, sin headers estilo Kodi.
 
 Licencia: GPL-3.0, igual que el proyecto original.
 

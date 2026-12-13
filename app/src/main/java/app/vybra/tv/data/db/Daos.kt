@@ -1,0 +1,1040 @@
+/*
+ * This file is part of OpenTV.
+ * Copyright (C) 2026 The OpenTV Contributors
+ * Licensed under the GNU General Public License v3.0 or later.
+ */
+package app.vybra.tv.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import androidx.room.Upsert
+import app.vybra.tv.data.model.Category
+import app.vybra.tv.data.model.Channel
+import app.vybra.tv.data.model.Download
+import app.vybra.tv.data.model.DownloadStatus
+import app.vybra.tv.data.model.EpgChannelAlias
+import app.vybra.tv.data.model.EpgFeed
+import app.vybra.tv.data.model.Episode
+import app.vybra.tv.data.model.Movie
+import app.vybra.tv.data.model.PlaybackPosition
+import app.vybra.tv.data.model.Profile
+import app.vybra.tv.data.model.Programme
+import app.vybra.tv.data.model.Recording
+import app.vybra.tv.data.model.RecordingStatus
+import app.vybra.tv.data.model.Reminder
+import app.vybra.tv.data.model.Series
+import app.vybra.tv.data.model.SeriesRule
+import app.vybra.tv.data.model.Source
+import app.vybra.tv.data.model.StreamKind
+import kotlinx.coroutines.flow.Flow
+
+/** Rows per upsert statement. Keeps a 40,000-channel playlist from building one huge query. */
+private const val UPSERT_CHUNK = 500
+
+/*
+ * Rows belonging to a provider the user has switched off, or whose channels / movies / series they
+ * have left out, stay on disk (favourites and renames intact) but are kept out of every list and
+ * search by these conditions. Room re-runs the queries when `sources` changes, so flipping a switch
+ * shows or hides the content at once.
+ */
+private const val LIVE_ON = "sourceId IN (SELECT id FROM sources WHERE enabled = 1 AND syncLive = 1)"
+private const val MOVIES_ON = "sourceId IN (SELECT id FROM sources WHERE enabled = 1 AND syncMovies = 1)"
+private const val SERIES_ON = "sourceId IN (SELECT id FROM sources WHERE enabled = 1 AND syncSeries = 1)"
+private const val CATEGORY_ON =
+    "sourceId IN (SELECT id FROM sources WHERE enabled = 1 AND " +
+        "CASE categories.kind WHEN 'LIVE' THEN syncLive WHEN 'MOVIE' THEN syncMovies ELSE syncSeries END = 1)"
+
+@Dao
+interface SourceDao {
+    @Query("SELECT * FROM sources ORDER BY id")
+    fun observeAll(): Flow<List<Source>>
+
+    @Query("SELECT * FROM sources WHERE enabled = 1 ORDER BY id")
+    suspend fun enabled(): List<Source>
+
+    @Query("SELECT * FROM sources WHERE id = :id")
+    suspend fun byId(id: Long): Source?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(source: Source): Long
+
+    @Update
+    suspend fun update(source: Source)
+
+    @Query("DELETE FROM sources WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("UPDATE sources SET lastCatalogSyncMillis = :millis WHERE id = :id")
+    suspend fun markCatalogSynced(id: Long, millis: Long)
+
+    @Query("UPDATE sources SET enabled = :enabled WHERE id = :id")
+    suspend fun setEnabled(id: Long, enabled: Boolean)
+
+    @Query("UPDATE sources SET syncLive = :live, syncMovies = :movies, syncSeries = :series WHERE id = :id")
+    suspend fun setContent(id: Long, live: Boolean, movies: Boolean, series: Boolean)
+
+    /**
+     * Records the provider's own timezone, as the panel reported it.
+     *
+     * A targeted update rather than a whole-row write, so it cannot race the user's own
+     * edits to the source (a name, a User-Agent) the way `update` would.
+     */
+    @Query("UPDATE sources SET timezone = :timezone WHERE id = :id")
+    suspend fun setTimezone(id: Long, timezone: String)
+}
+
+@Dao
+interface ChannelDao {
+    @Query(
+        """
+        SELECT * FROM channels
+        WHERE hidden = 0 AND $LIVE_ON
+          AND (:sourceId IS NULL OR sourceId = :sourceId)
+          AND (:categoryId IS NULL OR categoryId = :categoryId)
+        ORDER BY sortIndex, displayName
+        """
+    )
+    fun observe(sourceId: Long?, categoryId: String?): Flow<List<Channel>>
+
+    @Query("SELECT * FROM channels WHERE favourite = 1 AND hidden = 0 AND $LIVE_ON ORDER BY sortIndex, displayName")
+    fun observeFavourites(): Flow<List<Channel>>
+
+    /**
+     * Channels across a SET of provider categories. Needed because one logical category
+     * ("General") is often shipped as several codec-split ones ("UK| GENERAL HD/RAW",
+     * "UK| GENERAL hevc") — the UI merges them into a single rail entry. The list is a
+     * handful of ids, nowhere near SQLite's bound-variable cap.
+     */
+    @Query(
+        """
+        SELECT * FROM channels
+        WHERE hidden = 0 AND categoryId IN (:categoryIds) AND $LIVE_ON
+        ORDER BY sortIndex, displayName
+        """
+    )
+    fun observeInCategories(categoryIds: List<String>): Flow<List<Channel>>
+
+    /**
+     * Channels across a set of categories INCLUDING hidden ones, optionally scoped to one source
+     * — the channel manager's browse query.
+     *
+     * The guide's [observe]/[observeInCategories] filter `hidden = 0`; the manager can't, because
+     * its whole job is finding a hidden channel and switching it back on. Still scoped to a
+     * category set (never the whole table) so the list stays a size a remote can actually scroll.
+     */
+    @Query(
+        """
+        SELECT * FROM channels
+        WHERE (:sourceId IS NULL OR sourceId = :sourceId)
+          AND categoryId IN (:categoryIds) AND $LIVE_ON
+        ORDER BY sortIndex, displayName
+        """
+    )
+    fun observeInCategoriesIncludingHidden(sourceId: Long?, categoryIds: List<String>): Flow<List<Channel>>
+
+    /**
+     * One-shot (non-Flow) read of ONE category's channels INCLUDING hidden, optionally scoped to a
+     * single source — the web channel manager's per-category fetch. That server handles one HTTP
+     * request at a time on a socket thread and wants a plain list, not a subscription, so this is
+     * the suspend `List` sibling of [observeInCategoriesIncludingHidden], narrowed to one category.
+     */
+    @Query(
+        """
+        SELECT * FROM channels
+        WHERE (:sourceId IS NULL OR sourceId = :sourceId)
+          AND categoryId = :categoryId AND $LIVE_ON
+        ORDER BY sortIndex, displayName
+        """
+    )
+    suspend fun channelsInCategoryIncludingHidden(sourceId: Long?, categoryId: String): List<Channel>
+
+    /**
+     * Channel count per (source, category), hidden rows included — the web manager's category list
+     * shows how many channels each holds. Grouped by (sourceId, categoryId) because a category id
+     * is only unique within a source.
+     */
+    @Query(
+        """
+        SELECT sourceId, categoryId, COUNT(*) AS count
+        FROM channels
+        WHERE categoryId IS NOT NULL AND $LIVE_ON
+        GROUP BY sourceId, categoryId
+        """
+    )
+    suspend fun channelCountsByCategory(): List<CategoryChannelCount>
+
+    @Query(
+        """
+        SELECT * FROM channels
+        WHERE hidden = 0 AND $LIVE_ON
+          AND (displayName LIKE '%' || :query || '%' OR name LIKE '%' || :query || '%')
+        ORDER BY favourite DESC, sortIndex, displayName
+        LIMIT :limit
+        """
+    )
+    fun search(query: String, limit: Int = 200): Flow<List<Channel>>
+
+    /**
+     * The loose half of an accent-blind search (see [app.vybra.tv.core.SearchFold]): [pattern] has a
+     * one-character wildcard wherever a letter could be written another way, so this over-matches
+     * and the caller weeds the rows. Rows containing [typed] as written come first, so a short
+     * query's real hits aren't crowded out of the limit by the wildcards' strays.
+     */
+    @Query(
+        """
+        SELECT * FROM channels
+        WHERE (:includeHidden = 1 OR hidden = 0) AND $LIVE_ON
+          AND (displayName LIKE '%' || :pattern || '%' OR name LIKE '%' || :pattern || '%')
+        ORDER BY (displayName LIKE '%' || :typed || '%' OR name LIKE '%' || :typed || '%') DESC,
+                 hidden, favourite DESC, sortIndex, displayName
+        LIMIT :limit
+        """
+    )
+    fun searchLoose(pattern: String, typed: String, includeHidden: Boolean, limit: Int): Flow<List<Channel>>
+
+    /** Like [search] but keeps hidden channels in — the channel manager needs them to unhide. */
+    @Query(
+        """
+        SELECT * FROM channels
+        WHERE (displayName LIKE '%' || :query || '%' OR name LIKE '%' || :query || '%') AND $LIVE_ON
+        ORDER BY hidden, favourite DESC, sortIndex, displayName
+        LIMIT :limit
+        """
+    )
+    fun searchIncludingHidden(query: String, limit: Int = 200): Flow<List<Channel>>
+
+    @Query("SELECT * FROM channels WHERE id = :id")
+    suspend fun byId(id: Long): Channel?
+
+    /** Every quality variant of one logical channel, best first. */
+    @Query(
+        """
+        SELECT * FROM channels
+        WHERE groupKey = :groupKey AND groupKey != '' AND hidden = 0 AND $LIVE_ON
+        ORDER BY qualityRank DESC, displayName
+        """
+    )
+    suspend fun variantsInGroup(groupKey: String): List<Channel>
+
+    @Query("SELECT COUNT(*) FROM channels WHERE sourceId = :sourceId")
+    suspend fun countForSource(sourceId: Long): Int
+
+    /**
+     * Reactive count of channels the guide can actually show (hidden rows excluded). Lets the home
+     * screen tell "the guide is still building from channels on disk" apart from "nothing loaded",
+     * so a failed or empty sync surfaces an error instead of spinning forever.
+     */
+    @Query("SELECT COUNT(*) FROM channels WHERE hidden = 0 AND $LIVE_ON")
+    fun observeVisibleCount(): Flow<Int>
+
+    @Query("UPDATE channels SET favourite = :favourite WHERE id = :id")
+    suspend fun setFavourite(id: Long, favourite: Boolean)
+
+    @Query("UPDATE channels SET hidden = :hidden WHERE id = :id")
+    suspend fun setHidden(id: Long, hidden: Boolean)
+
+    @Query("UPDATE channels SET customName = :name WHERE id = :id")
+    suspend fun setCustomName(id: Long, name: String?)
+
+    @Query("UPDATE channels SET sortIndex = :sortIndex WHERE id = :id")
+    suspend fun setSortIndex(id: Long, sortIndex: Int)
+
+    /** Every channel for a source. The channels table is live-only, so these are its live channels. */
+    @Query("SELECT * FROM channels WHERE sourceId = :sourceId")
+    suspend fun forSource(sourceId: Long): List<Channel>
+
+    /** Rewrites one channel's resolved playback URL — used when a source's live stream format changes. */
+    @Query("UPDATE channels SET streamUrl = :url WHERE id = :id")
+    suspend fun updateStreamUrl(id: Long, url: String)
+
+    // --- Sync: identify favourites/hidden by stream URL (stable across devices) ---
+    @Query("SELECT streamUrl FROM channels WHERE favourite = 1")
+    suspend fun favouriteUrls(): List<String>
+
+    @Query("SELECT streamUrl FROM channels WHERE hidden = 1")
+    suspend fun hiddenUrls(): List<String>
+
+    @Query("UPDATE channels SET favourite = 1 WHERE streamUrl = :url")
+    suspend fun markFavouriteByUrl(url: String)
+
+    @Query("UPDATE channels SET hidden = 1 WHERE streamUrl = :url")
+    suspend fun markHiddenByUrl(url: String)
+
+    @Query("UPDATE channels SET matchedEpgId = :epgId WHERE id = :id")
+    suspend fun setMatchedEpgId(id: Long, epgId: String?)
+
+    @Query("UPDATE channels SET epgOverrideId = :epgId WHERE id = :id")
+    suspend fun setEpgOverride(id: Long, epgId: String?)
+
+    /** The matcher's working set: id, group key, and what is already known. */
+    @Query("SELECT * FROM channels")
+    suspend fun allForMatching(): List<Channel>
+
+    @Upsert
+    suspend fun upsertAll(channels: List<Channel>)
+
+    /**
+     * Deletes channels the provider no longer lists.
+     *
+     * Compares a sync stamp rather than using `streamId NOT IN (:allCurrentIds)`. The latter
+     * is the obvious implementation and it breaks on exactly the providers where it matters:
+     * SQLite caps bound variables (999 on older Android, 32766 on newer) and a large playlist
+     * has 40,000 channels, so the query throws and the catalogue never converges.
+     *
+     * Note also the deliberate absence of any "delete everything then insert" method. Wiping
+     * first means a sync that fails halfway leaves the user with an empty app — which is how
+     * a player ends up telling people to reinstall to get their channels back.
+     */
+    @Query("DELETE FROM channels WHERE sourceId = :sourceId AND lastSeenMillis < :syncStamp")
+    suspend fun deleteStale(sourceId: Long, syncStamp: Long)
+
+    /**
+     * Marks stored rows as seen in this sync without rewriting them, so [deleteStale] keeps them, and
+     * moves them to [categoryId] where the provider has put them since the last sync.
+     */
+    @Query("UPDATE channels SET lastSeenMillis = :syncStamp, categoryId = :categoryId WHERE sourceId = :sourceId AND streamId IN (:streamIds)")
+    suspend fun markSeen(sourceId: Long, streamIds: List<String>, categoryId: String?, syncStamp: Long)
+
+    @Query("DELETE FROM channels WHERE sourceId = :sourceId")
+    suspend fun deleteForSource(sourceId: Long)
+
+    /**
+     * Preserves user state (favourites, hidden, manual order, custom names, EPG overrides) across a
+     * catalogue refresh. Upsert would otherwise overwrite them with the defaults from the
+     * freshly parsed rows.
+     *
+     * [skipped] maps the stream id of each channel the provider still offers, that this sync left out
+     * because its category is switched off, to the category the provider now files it under. Their
+     * stored rows are kept as they are apart from that category, so a favourite or a rename is still
+     * there when the category is switched back on, and a channel the provider moved into a switched-off
+     * category stops showing under the one it left. Keeping by stream id rather
+     * by category means a switched-off category's channels that the provider has dropped, or the
+     * whole category when the provider drops it, are cleared like any other stale row.
+     */
+    @Transaction
+    suspend fun replaceCatalogue(
+        sourceId: Long,
+        incoming: List<Channel>,
+        syncStamp: Long,
+        skipped: Map<String, String?> = emptyMap(),
+    ) {
+        // An empty list with nothing skipped is a failed or empty fetch: never wipe on that. With
+        // channels skipped, empty means every channel was switched off, so the cleanup must still run.
+        if (incoming.isEmpty() && skipped.isEmpty()) return
+
+        val existing = userStateForSource(sourceId).associateBy { it.streamId }
+        val merged = incoming.map { channel ->
+            val previous = existing[channel.streamId]
+            if (previous == null) {
+                channel.copy(lastSeenMillis = syncStamp)
+            } else {
+                channel.copy(
+                    id = previous.id,
+                    favourite = previous.favourite,
+                    // OR, not overwrite: the importer hides separator rows ('### UK ###')
+                    // at parse time, and that decision must stick even for rows that
+                    // predate the rule. User hides are preserved the same way.
+                    hidden = previous.hidden || channel.hidden,
+                    sortIndex = previous.sortIndex,
+                    // A user's rename must outlive the provider's fresh name on every refresh.
+                    customName = previous.customName,
+                    epgOverrideId = previous.epgOverrideId,
+                    matchedEpgId = previous.matchedEpgId,
+                    lastSeenMillis = syncStamp,
+                )
+            }
+        }
+        // Chunked so a 40,000-channel playlist does not build one enormous statement.
+        merged.chunked(UPSERT_CHUNK).forEach { upsertAll(it) }
+        skipped.entries.groupBy({ it.value }, { it.key }).forEach { (categoryId, streamIds) ->
+            streamIds.chunked(UPSERT_CHUNK).forEach { markSeen(sourceId, it, categoryId, syncStamp) }
+        }
+        deleteStale(sourceId, syncStamp)
+    }
+
+    @Query("SELECT * FROM channels WHERE sourceId = :sourceId")
+    suspend fun userStateForSource(sourceId: Long): List<Channel>
+}
+
+@Dao
+interface CategoryDao {
+    @Query("SELECT * FROM categories WHERE kind = :kind AND $CATEGORY_ON ORDER BY sortIndex, name")
+    fun observe(kind: StreamKind): Flow<List<Category>>
+
+    /** One-shot list of every category of a kind, ordered like [observe] — the web manager reads
+     * the live categories once per request rather than subscribing to a Flow. */
+    @Query("SELECT * FROM categories WHERE kind = :kind AND $CATEGORY_ON ORDER BY sortIndex, name")
+    suspend fun allByKind(kind: StreamKind): List<Category>
+
+    /** Minimal id+name rows for the re-normalise pass. */
+    @Query("SELECT id, name FROM categories WHERE id IN (:ids)")
+    suspend fun namesFor(ids: Set<String>): List<CategoryName>
+
+    @Upsert
+    suspend fun upsertAll(categories: List<Category>)
+
+    @Query("DELETE FROM categories WHERE sourceId = :sourceId")
+    suspend fun deleteForSource(sourceId: Long)
+}
+
+/** Projection for [CategoryDao.namesFor]. */
+data class CategoryName(val id: String, val name: String)
+
+/** Projection for [ChannelDao.channelCountsByCategory]. */
+data class CategoryChannelCount(val sourceId: Long, val categoryId: String, val count: Int)
+
+@Dao
+interface EpgFeedDao {
+    @Query("SELECT * FROM epg_feeds ORDER BY builtIn DESC, id")
+    fun observeAll(): Flow<List<EpgFeed>>
+
+    @Query("SELECT * FROM epg_feeds")
+    suspend fun all(): List<EpgFeed>
+
+    @Query("SELECT * FROM epg_feeds WHERE enabled = 1")
+    suspend fun enabled(): List<EpgFeed>
+
+    @Query("SELECT * FROM epg_feeds WHERE providerSourceId = :sourceId")
+    suspend fun forProvider(sourceId: Long): EpgFeed?
+
+    @Query("SELECT * FROM epg_feeds WHERE url = :url")
+    suspend fun byUrl(url: String): EpgFeed?
+
+    /** One of the curated built-in feeds, by the name it is shown under. */
+    @Query("SELECT * FROM epg_feeds WHERE builtIn = 1 AND name = :name")
+    suspend fun builtInByName(name: String): EpgFeed?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(feed: EpgFeed): Long
+
+    @Update
+    suspend fun update(feed: EpgFeed)
+
+    /**
+     * Points a feed at a different file.
+     *
+     * The sync stamps are cleared with it: the feed's last outcome described the old file,
+     * and the next sync has to run against the new one rather than wait out the interval
+     * on a URL that is now dead.
+     */
+    @Query("UPDATE epg_feeds SET url = :url, lastSyncMillis = 0, lastResult = '' WHERE id = :id")
+    suspend fun setUrl(id: Long, url: String)
+
+    @Query("UPDATE epg_feeds SET enabled = :enabled WHERE id = :id")
+    suspend fun setEnabled(id: Long, enabled: Boolean)
+
+    @Query("UPDATE epg_feeds SET lastSyncMillis = :millis, lastResult = :result WHERE id = :id")
+    suspend fun markSynced(id: Long, millis: Long, result: String)
+
+    @Query("DELETE FROM epg_feeds WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface EpgChannelAliasDao {
+    @Query("SELECT * FROM epg_channels")
+    suspend fun all(): List<EpgChannelAlias>
+
+    @Query("SELECT COUNT(*) FROM epg_channels")
+    suspend fun count(): Int
+
+    @Upsert
+    suspend fun upsertAll(aliases: List<EpgChannelAlias>)
+
+    @Query("DELETE FROM epg_channels WHERE feedId = :feedId")
+    suspend fun deleteForFeed(feedId: Long)
+}
+
+@Dao
+interface ProgrammeDao {
+    /**
+     * The guide grid: everything overlapping the visible window.
+     *
+     * Filtered by time only, never by a list of channel ids. `epgChannelId IN (:ids)` is the
+     * natural way to write this and it breaks on any provider large enough to matter — SQLite
+     * caps bound variables at 999 on older Android, and a real catalogue has thousands of
+     * channels. Callers group the result by channel in memory instead.
+     */
+    @Query(
+        """
+        SELECT * FROM programmes
+        WHERE endUtcMillis > :fromUtcMillis
+          AND startUtcMillis < :toUtcMillis
+        ORDER BY epgChannelId, startUtcMillis
+        """
+    )
+    fun observeWindow(fromUtcMillis: Long, toUtcMillis: Long): Flow<List<Programme>>
+
+    /**
+     * The guide window for a *bounded* set of guide channel ids — one category's worth. Callers
+     * must keep [channelIds] under SQLite's bound-variable cap (see [EpgRepository.observeWindowFor],
+     * which chunks); this is what lets a category tap read a few hundred programmes instead of the
+     * whole catalogue's window. Uses the `epgChannelId` index.
+     */
+    @Query(
+        """
+        SELECT * FROM programmes
+        WHERE epgChannelId IN (:channelIds)
+          AND endUtcMillis > :fromUtcMillis
+          AND startUtcMillis < :toUtcMillis
+        """
+    )
+    fun observeWindowFor(channelIds: List<String>, fromUtcMillis: Long, toUtcMillis: Long): Flow<List<Programme>>
+
+    /** What is on right now, for the channel list's "now playing" line. */
+    @Query(
+        """
+        SELECT * FROM programmes
+        WHERE startUtcMillis <= :nowUtcMillis AND endUtcMillis > :nowUtcMillis
+        """
+    )
+    fun observeNow(nowUtcMillis: Long): Flow<List<Programme>>
+
+    @Query(
+        """
+        SELECT * FROM programmes
+        WHERE epgChannelId = :channelId AND endUtcMillis > :nowUtcMillis
+        ORDER BY startUtcMillis LIMIT :limit
+        """
+    )
+    suspend fun upcoming(channelId: String, nowUtcMillis: Long, limit: Int): List<Programme>
+
+    /**
+     * The programmes a channel has already finished, most recent first — the catch-up list.
+     *
+     * The guide grid starts at the current half-hour, so the past is invisible on screen even
+     * though the rows are still in the table. They are exactly what the archive plays back,
+     * and the `since` bound is the retention window: the guide is pruned to a day, so asking
+     * for more would only cost a scan.
+     */
+    @Query(
+        """
+        SELECT * FROM programmes
+        WHERE epgChannelId = :channelId
+          AND endUtcMillis <= :nowUtcMillis
+          AND endUtcMillis > :sinceUtcMillis
+        ORDER BY startUtcMillis DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun finished(channelId: String, nowUtcMillis: Long, sinceUtcMillis: Long, limit: Int): List<Programme>
+
+    @Query("SELECT COUNT(*) FROM programmes WHERE feedId = :feedId")
+    suspend fun countForFeed(feedId: Long): Int
+
+    /** Distinct guide channels that actually have programmes — the match report's baseline. */
+    @Query("SELECT DISTINCT epgChannelId FROM programmes")
+    suspend fun channelIdsWithProgrammes(): List<String>
+
+    @Upsert
+    suspend fun upsertAll(programmes: List<Programme>)
+
+    /** Housekeeping: drop anything that finished before the retention cut-off. */
+    @Query("DELETE FROM programmes WHERE endUtcMillis < :beforeUtcMillis")
+    suspend fun deleteEndedBefore(beforeUtcMillis: Long)
+
+    @Query("DELETE FROM programmes WHERE feedId = :feedId")
+    suspend fun deleteForFeed(feedId: Long)
+}
+
+@Dao
+interface MovieDao {
+    @Query(
+        """
+        SELECT * FROM movies
+        WHERE (:sourceId IS NULL OR sourceId = :sourceId)
+          AND (:categoryId IS NULL OR categoryId = :categoryId) AND $MOVIES_ON
+        ORDER BY addedMillis DESC, name
+        """
+    )
+        fun observe(categoryId: String?, sourceId: Long?): Flow<List<Movie>>
+
+    @Query("SELECT * FROM movies WHERE favourite = 1 AND $MOVIES_ON ORDER BY name")
+    fun observeFavourites(): Flow<List<Movie>>
+
+    @Query("SELECT * FROM movies WHERE name LIKE '%' || :query || '%' AND $MOVIES_ON ORDER BY name LIMIT :limit")
+    fun search(query: String, limit: Int = 200): Flow<List<Movie>>
+
+    /** Accent-blind search's loose first pass — see [ChannelDao.searchLoose]. */
+    @Query(
+        """
+        SELECT * FROM movies WHERE name LIKE '%' || :pattern || '%' AND $MOVIES_ON
+        ORDER BY (name LIKE '%' || :typed || '%') DESC, name
+        LIMIT :limit
+        """
+    )
+    fun searchLoose(pattern: String, typed: String, limit: Int): Flow<List<Movie>>
+
+    /** Newest-first, for the "Recently Added" home row. Reactive so it fills in as VOD sync lands. */
+    @Query("SELECT * FROM movies WHERE $MOVIES_ON ORDER BY addedMillis DESC LIMIT :limit")
+    fun observeRecentlyAdded(limit: Int): Flow<List<Movie>>
+
+    /**
+     * Every movie, newest first — the working set for the Kotlin-side feeds (by-genre grouping,
+     * genre-affinity recommendations, more-like-this). One pass over a few thousand rows is cheap;
+     * per-genre `LIKE` queries would multiply round-trips and risk substring false positives.
+     */
+    @Query("SELECT * FROM movies ORDER BY addedMillis DESC")
+    suspend fun all(): List<Movie>
+
+    /** How many movies are on disk. A cheap COUNT the home feeds use to tell "the library grew"
+     *  from "same as last time" without loading every row (see VodViewModel.loadHomeFeeds). */
+    @Query("SELECT COUNT(*) FROM movies")
+    suspend fun count(): Int
+
+    /**
+     * Fallback for More-Like-This when a movie has no genre to match on: other titles from the same
+     * source (and category, when it has one), best-rated first. Never returns the movie itself.
+     */
+    @Query(
+        """
+        SELECT * FROM movies
+        WHERE sourceId = :sourceId AND id != :excludeId
+          AND (:categoryId IS NULL OR categoryId = :categoryId)
+        ORDER BY rating DESC, addedMillis DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun similarByCategory(sourceId: Long, categoryId: String?, excludeId: Long, limit: Int): List<Movie>
+
+    /**
+     * Movies a person is billed in — the Plex-style "click an actor, see everything with them".
+     * A substring `LIKE` over the comma-separated `cast` string: cheap and correct enough for a few
+     * thousand VOD rows, where a full credits table would be over-engineering. Blank/absent cast is
+     * excluded so an empty name never matches every row. Best-rated, then newest, first.
+     */
+    @Query(
+        """
+        SELECT * FROM movies
+        WHERE $MOVIES_ON AND `cast` IS NOT NULL AND `cast` != '' AND `cast` LIKE '%' || :name || '%'
+        ORDER BY rating DESC, addedMillis DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun moviesWithActor(name: String, limit: Int): List<Movie>
+
+    /** Movies a person directed. See [moviesWithActor]; same shape over the `director` field. */
+    @Query(
+        """
+        SELECT * FROM movies
+        WHERE $MOVIES_ON AND director IS NOT NULL AND director != '' AND director LIKE '%' || :name || '%'
+        ORDER BY rating DESC, addedMillis DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun moviesByDirector(name: String, limit: Int): List<Movie>
+
+    @Query("SELECT * FROM movies WHERE id = :id")
+    suspend fun byId(id: Long): Movie?
+
+    @Query("SELECT * FROM movies WHERE id IN (:ids)")
+    suspend fun byIds(ids: List<Long>): List<Movie>
+
+    /** Stream URL is the cross-device key: the same film has the same URL on the same provider. */
+    @Query("SELECT * FROM movies WHERE streamUrl = :url LIMIT 1")
+    suspend fun byStreamUrl(url: String): Movie?
+
+    @Query("UPDATE movies SET favourite = :favourite WHERE id = :id")
+    suspend fun setFavourite(id: Long, favourite: Boolean)
+
+    // --- Sync: favourites by stream URL ---
+    @Query("SELECT streamUrl FROM movies WHERE favourite = 1")
+    suspend fun favouriteUrls(): List<String>
+
+    @Query("UPDATE movies SET favourite = 1 WHERE streamUrl = :url")
+    suspend fun markFavouriteByUrl(url: String)
+
+    @Upsert
+    suspend fun upsertAll(movies: List<Movie>)
+
+    @Query("DELETE FROM movies WHERE sourceId = :sourceId")
+    suspend fun deleteForSource(sourceId: Long)
+}
+
+@Dao
+interface SeriesDao {
+    @Query(
+        """
+        SELECT * FROM series
+        WHERE (:sourceId IS NULL OR sourceId = :sourceId)
+          AND (:categoryId IS NULL OR categoryId = :categoryId) AND $SERIES_ON
+        ORDER BY addedMillis DESC, name
+        """
+    )
+        fun observe(categoryId: String?, sourceId: Long?): Flow<List<Series>>
+
+    @Query("SELECT * FROM series WHERE name LIKE '%' || :query || '%' AND $SERIES_ON ORDER BY name LIMIT :limit")
+    fun search(query: String, limit: Int = 200): Flow<List<Series>>
+
+    /** Accent-blind search's loose first pass — see [ChannelDao.searchLoose]. */
+    @Query(
+        """
+        SELECT * FROM series WHERE name LIKE '%' || :pattern || '%' AND $SERIES_ON
+        ORDER BY (name LIKE '%' || :typed || '%') DESC, name
+        LIMIT :limit
+        """
+    )
+    fun searchLoose(pattern: String, typed: String, limit: Int): Flow<List<Series>>
+
+    /** Newest-first, for the "Recently Added" home row. Reactive so it fills in as VOD sync lands. */
+    @Query("SELECT * FROM series WHERE $SERIES_ON ORDER BY addedMillis DESC LIMIT :limit")
+    fun observeRecentlyAdded(limit: Int): Flow<List<Series>>
+
+    /** Every series, newest first — working set for the Kotlin-side by-genre / more-like-this feeds. */
+    @Query("SELECT * FROM series ORDER BY addedMillis DESC")
+    suspend fun all(): List<Series>
+
+    /** How many series are on disk — the cheap "did the library grow" check for the home feeds. */
+    @Query("SELECT COUNT(*) FROM series")
+    suspend fun count(): Int
+
+    /** Fallback for More-Like-This when a series has no genre: same source/category, best-rated first. */
+    @Query(
+        """
+        SELECT * FROM series
+        WHERE sourceId = :sourceId AND id != :excludeId
+          AND (:categoryId IS NULL OR categoryId = :categoryId)
+        ORDER BY rating DESC, addedMillis DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun similarByCategory(sourceId: Long, categoryId: String?, excludeId: Long, limit: Int): List<Series>
+
+    /** Series a person is billed in — the show half of "click an actor, see everything". See
+     *  [MovieDao.moviesWithActor]. */
+    @Query(
+        """
+        SELECT * FROM series
+        WHERE $SERIES_ON AND `cast` IS NOT NULL AND `cast` != '' AND `cast` LIKE '%' || :name || '%'
+        ORDER BY rating DESC, addedMillis DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun seriesWithActor(name: String, limit: Int): List<Series>
+
+    @Query("SELECT * FROM series WHERE favourite = 1 ORDER BY name")
+    fun observeFavourites(): Flow<List<Series>>
+
+    @Query("SELECT * FROM series WHERE id = :id")
+    suspend fun byId(id: Long): Series?
+
+    @Query("SELECT * FROM series WHERE sourceId = :sourceId AND seriesId = :seriesId LIMIT 1")
+    suspend fun byProviderId(sourceId: Long, seriesId: String): Series?
+
+    @Query("SELECT * FROM series WHERE seriesId IN (:seriesIds)")
+    suspend fun byProviderIds(seriesIds: List<String>): List<Series>
+
+    @Query("UPDATE series SET favourite = :favourite WHERE id = :id")
+    suspend fun setFavourite(id: Long, favourite: Boolean)
+
+    // --- Sync: favourites by provider series id (series carry no stream URL) ---
+    @Query("SELECT seriesId FROM series WHERE favourite = 1")
+    suspend fun favouriteSeriesIds(): List<String>
+
+    @Query("UPDATE series SET favourite = 1 WHERE seriesId = :seriesId")
+    suspend fun markFavouriteBySeriesId(seriesId: String)
+
+    @Upsert
+    suspend fun upsertAll(items: List<Series>)
+
+    @Query("DELETE FROM series WHERE sourceId = :sourceId")
+    suspend fun deleteForSource(sourceId: Long)
+}
+
+@Dao
+interface EpisodeDao {
+    @Query("SELECT * FROM episodes WHERE sourceId = :sourceId AND seriesId = :seriesId ORDER BY season, episodeNumber")
+    fun observeForSeries(sourceId: Long, seriesId: String): Flow<List<Episode>>
+
+    @Query("SELECT * FROM episodes WHERE id = :id")
+    suspend fun byId(id: Long): Episode?
+
+    @Query("SELECT * FROM episodes WHERE id IN (:ids)")
+    suspend fun byIds(ids: List<Long>): List<Episode>
+
+    @Query(
+        """
+        SELECT * FROM episodes
+        WHERE sourceId = :sourceId AND seriesId = :seriesId
+          AND (season > :season OR (season = :season AND episodeNumber > :episodeNumber))
+        ORDER BY season, episodeNumber
+        LIMIT 1
+        """
+    )
+    suspend fun nextForSeries(sourceId: Long, seriesId: String, season: Int, episodeNumber: Int): Episode?
+
+    @Query("SELECT * FROM episodes WHERE streamUrl = :url LIMIT 1")
+    suspend fun byStreamUrl(url: String): Episode?
+
+    /**
+     * Every episode, for the sync receiver's `hash -> url` index. See [app.vybra.tv.sync.SyncKeys]:
+     * a peer's bundle carries SHA-256 keys, never URLs, so resolving one means having this
+     * device's own URLs in hand.
+     */
+    @Query("SELECT * FROM episodes")
+    suspend fun all(): List<Episode>
+
+    @Upsert
+    suspend fun upsertAll(episodes: List<Episode>)
+
+    @Query("DELETE FROM episodes WHERE sourceId = :sourceId")
+    suspend fun deleteForSource(sourceId: Long)
+}
+
+@Dao
+interface PlaybackPositionDao {
+    @Query("SELECT * FROM playback_positions WHERE profileId = :profileId AND mediaKey = :key")
+    suspend fun get(profileId: Long, key: String): PlaybackPosition?
+
+    @Query(
+        "SELECT * FROM playback_positions WHERE profileId = :profileId " +
+            "ORDER BY updatedAtMillis DESC LIMIT :limit",
+    )
+    fun observeRecent(profileId: Long, limit: Int = 30): Flow<List<PlaybackPosition>>
+
+    /** Recent profile history, newest activity first — bounded for My View. */
+    @Query(
+        "SELECT * FROM playback_positions WHERE profileId = :profileId " +
+            "ORDER BY updatedAtMillis DESC LIMIT :limit",
+    )
+    fun observeForProfile(profileId: Long, limit: Int = 200): Flow<List<PlaybackPosition>>
+
+    @Query("SELECT * FROM playback_positions")
+    suspend fun all(): List<PlaybackPosition>
+
+    /** One profile's whole watch history — the input to genre-affinity recommendations. */
+    @Query("SELECT * FROM playback_positions WHERE profileId = :profileId")
+    suspend fun forProfile(profileId: Long): List<PlaybackPosition>
+
+    @Upsert
+    suspend fun upsert(position: PlaybackPosition)
+
+    @Query("DELETE FROM playback_positions WHERE profileId = :profileId AND mediaKey = :key")
+    suspend fun delete(profileId: Long, key: String)
+
+        @Query(
+                """
+                DELETE FROM playback_positions
+                WHERE profileId = :profileId
+                    AND mediaKey IN (
+                        SELECT 'ep:' || id FROM episodes
+                        WHERE sourceId = :sourceId AND seriesId = :seriesId
+                    )
+                """
+        )
+        suspend fun deleteForSeries(profileId: Long, sourceId: Long, seriesId: String)
+
+        @Query("DELETE FROM playback_positions WHERE profileId = :profileId")
+        suspend fun deleteForProfile(profileId: Long)
+}
+
+@Dao
+interface ProfileDao {
+    @Query("SELECT * FROM profiles ORDER BY id")
+    fun observeAll(): Flow<List<Profile>>
+
+    @Query("SELECT * FROM profiles ORDER BY id")
+    suspend fun all(): List<Profile>
+
+    @Query("SELECT * FROM profiles WHERE name = :name LIMIT 1")
+    suspend fun byName(name: String): Profile?
+
+    @Insert
+    suspend fun insert(profile: Profile): Long
+
+    @Query("UPDATE profiles SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
+    @Query("DELETE FROM profiles WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    /** Removing a profile takes its watch history with it. */
+    @Query("DELETE FROM playback_positions WHERE profileId = :id")
+    suspend fun deletePositions(id: Long)
+}
+
+@Dao
+interface RecordingDao {
+    /** The library, newest first — scheduled and in-progress float to the top by recency. */
+    @Query("SELECT * FROM recordings ORDER BY COALESCE(NULLIF(startedAtMillis, 0), scheduledStartMillis) DESC, id DESC")
+    fun observeAll(): Flow<List<Recording>>
+
+    /** Just the ones capturing right now — the player watches this to light its Record button. */
+    @Query("SELECT * FROM recordings WHERE status = 'RECORDING'")
+    fun observeActive(): Flow<List<Recording>>
+
+    @Query("SELECT * FROM recordings WHERE status = 'RECORDING'")
+    suspend fun active(): List<Recording>
+
+    @Query("SELECT * FROM recordings WHERE status = 'SCHEDULED' ORDER BY scheduledStartMillis")
+    suspend fun scheduled(): List<Recording>
+
+    @Query("SELECT * FROM recordings WHERE id = :id")
+    suspend fun byId(id: Long): Recording?
+
+    /** Snapshot of every recording — the NAS sync reads this to gather the smb:// ones to share. */
+    @Query("SELECT * FROM recordings")
+    suspend fun all(): List<Recording>
+
+    /** De-dup for NAS sync: a recording's smb:// locator is its stable cross-device identity. */
+    @Query("SELECT * FROM recordings WHERE filePath = :filePath LIMIT 1")
+    suspend fun byFilePath(filePath: String): Recording?
+
+    /** For series-link de-dup: has this rule already booked this programme window on this channel? */
+    @Query(
+        """
+        SELECT COUNT(*) FROM recordings
+        WHERE seriesRuleId = :ruleId AND channelId = :channelId AND scheduledStartMillis = :startMillis
+        """
+    )
+    suspend fun countForRuleAt(ruleId: Long, channelId: Long, startMillis: Long): Int
+
+    /** Any live/scheduled booking for this exact airing (same channel + start) — for manual de-dup. */
+    @Query(
+        """
+        SELECT * FROM recordings
+        WHERE channelId = :channelId AND scheduledStartMillis = :startMillis
+          AND status IN ('SCHEDULED', 'RECORDING') LIMIT 1
+        """
+    )
+    suspend fun bookingAt(channelId: Long, startMillis: Long): Recording?
+
+    @Insert
+    suspend fun insert(recording: Recording): Long
+
+    @Update
+    suspend fun update(recording: Recording)
+
+    @Query("UPDATE recordings SET status = :status, error = :error WHERE id = :id")
+    suspend fun setStatus(id: Long, status: RecordingStatus, error: String? = null)
+
+    @Query("UPDATE recordings SET sizeBytes = :bytes WHERE id = :id")
+    suspend fun setSize(id: Long, bytes: Long)
+
+    /** Repoint a row at its real locator — used when a USB (SAF) capture learns its content:// URI. */
+    @Query("UPDATE recordings SET filePath = :filePath WHERE id = :id")
+    suspend fun setFilePath(id: Long, filePath: String)
+
+    @Query(
+        "UPDATE recordings SET status = :status, startedAtMillis = :startedAt WHERE id = :id"
+    )
+    suspend fun markStarted(id: Long, status: RecordingStatus, startedAt: Long)
+
+    @Query(
+        "UPDATE recordings SET status = :status, endedAtMillis = :endedAt, sizeBytes = :bytes, error = :error WHERE id = :id"
+    )
+    suspend fun markFinished(id: Long, status: RecordingStatus, endedAt: Long, bytes: Long, error: String?)
+
+    @Query("DELETE FROM recordings WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    /**
+     * Close a row that still says RECORDING although no capture is running for it (the process was
+     * killed mid-capture, or its final status write was lost). Guarded on the status so a row that
+     * was finished or restarted in the meantime is left alone. Returns the number of rows changed.
+     */
+    @Query(
+        "UPDATE recordings SET status = :status, endedAtMillis = :endedAt, sizeBytes = :bytes, error = :error " +
+            "WHERE id = :id AND status = 'RECORDING'"
+    )
+    suspend fun closeOrphan(id: Long, status: RecordingStatus, endedAt: Long, bytes: Long, error: String?): Int
+}
+
+@Dao
+interface SeriesRuleDao {
+    @Query("SELECT * FROM series_rules ORDER BY createdAtMillis DESC")
+    fun observeAll(): Flow<List<SeriesRule>>
+
+    @Query("SELECT * FROM series_rules WHERE enabled = 1")
+    suspend fun enabled(): List<SeriesRule>
+
+    @Query("SELECT * FROM series_rules WHERE channelId = :channelId AND titleKey = :titleKey LIMIT 1")
+    suspend fun forChannelTitle(channelId: Long, titleKey: String): SeriesRule?
+
+    @Insert
+    suspend fun insert(rule: SeriesRule): Long
+
+    @Query("DELETE FROM series_rules WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface ReminderDao {
+    /** All reminders, soonest first — the reminders list and boot re-arm both read this. */
+    @Query("SELECT * FROM reminders ORDER BY startUtcMillis")
+    fun observeAll(): Flow<List<Reminder>>
+
+    /** Still-future, not-yet-fired reminders — the set to re-arm after a reboot. */
+    @Query("SELECT * FROM reminders WHERE fired = 0 AND startUtcMillis > :nowMillis ORDER BY startUtcMillis")
+    suspend fun upcoming(nowMillis: Long): List<Reminder>
+
+    @Query("SELECT * FROM reminders WHERE id = :id")
+    suspend fun byId(id: Long): Reminder?
+
+    /** De-dup: is there already a reminder for this (channel, slot)? */
+    @Query("SELECT * FROM reminders WHERE channelId = :channelId AND startUtcMillis = :startMillis LIMIT 1")
+    suspend fun forProgramme(channelId: Long, startMillis: Long): Reminder?
+
+    /** The guide grid asks: which upcoming slots already have a bell? Keyed by start time. */
+    @Query("SELECT startUtcMillis FROM reminders WHERE channelId = :channelId AND fired = 0")
+    fun observeStartsForChannel(channelId: Long): Flow<List<Long>>
+
+    @Insert
+    suspend fun insert(reminder: Reminder): Long
+
+    @Query("UPDATE reminders SET fired = 1 WHERE id = :id")
+    suspend fun markFired(id: Long)
+
+    @Query("DELETE FROM reminders WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM reminders WHERE channelId = :channelId AND startUtcMillis = :startMillis")
+    suspend fun deleteForProgramme(channelId: Long, startMillis: Long)
+
+    /** Housekeeping: drop reminders whose programme has already ended. */
+    @Query("DELETE FROM reminders WHERE endUtcMillis < :beforeMillis")
+    suspend fun deleteEndedBefore(beforeMillis: Long)
+}
+
+@Dao
+interface DownloadDao {
+    /** All downloads, newest first — the Downloads library reads this. */
+    @Query("SELECT * FROM downloads ORDER BY createdAtMillis DESC")
+    fun observeAll(): Flow<List<Download>>
+
+    @Query("SELECT * FROM downloads WHERE id = :id")
+    suspend fun byId(id: Long): Download?
+
+    /** De-dup / state lookup for a movie or episode. */
+    @Query("SELECT * FROM downloads WHERE mediaKey = :mediaKey LIMIT 1")
+    suspend fun byMediaKey(mediaKey: String): Download?
+
+    /** The detail screen watches this so its Download button reflects live state. */
+    @Query("SELECT * FROM downloads WHERE mediaKey = :mediaKey LIMIT 1")
+    fun observeByMediaKey(mediaKey: String): Flow<Download?>
+
+    @Insert
+    suspend fun insert(download: Download): Long
+
+    @Query("UPDATE downloads SET status = :status WHERE id = :id")
+    suspend fun setStatus(id: Long, status: DownloadStatus)
+
+    @Query("UPDATE downloads SET downloadedBytes = :downloaded, totalBytes = :total WHERE id = :id")
+    suspend fun setProgress(id: Long, downloaded: Long, total: Long)
+
+    @Query("UPDATE downloads SET filePath = :path WHERE id = :id")
+    suspend fun setFilePath(id: Long, path: String)
+
+    @Query("UPDATE downloads SET posterPath = :path WHERE id = :id")
+    suspend fun setPosterPath(id: Long, path: String)
+
+    @Query("UPDATE downloads SET status = :status, error = :error WHERE id = :id")
+    suspend fun setFailed(id: Long, status: DownloadStatus, error: String?)
+
+    @Query("DELETE FROM downloads WHERE id = :id")
+    suspend fun delete(id: Long)
+}

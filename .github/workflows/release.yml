@@ -59,9 +59,9 @@ jobs:
             exit 1
           fi
           mkdir -p dist
-          cp "$SOURCE" "dist/opentv-${TAG}.apk"
-          cp "$SOURCE" "dist/opentv.apk"
-          echo "path=dist/opentv-${TAG}.apk" >> "$GITHUB_OUTPUT"
+          cp "$SOURCE" "dist/vybra-tv-${TAG}.apk"
+          cp "$SOURCE" "dist/vybra-tv.apk"
+          echo "path=dist/vybra-tv-${TAG}.apk" >> "$GITHUB_OUTPUT"
           echo "signed=$([ -n "$KEYSTORE_PATH" ] && echo yes || echo debug-key)" >> "$GITHUB_OUTPUT"
 
       - name: Release notes from CHANGELOG
@@ -85,7 +85,7 @@ jobs:
       - name: Keep the Play bundle
         uses: actions/upload-artifact@v4
         with:
-          name: opentv-play-${{ github.ref_name }}.aab
+          name: vybra-tv-play-${{ github.ref_name }}.aab
           path: app/build/outputs/bundle/playRelease/*.aab
 
       - name: Publish release

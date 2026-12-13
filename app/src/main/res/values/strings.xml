@@ -522,7 +522,7 @@
     <string name="about_sponsor_github">GitHub Sponsors</string>
     <string name="about_donate_paypal">Donate via PayPal</string>
     <string name="about_scan_to_donate">Scan to donate</string>
-    <string name="about_donation_goes_to_upstream">These donations go to the upstream maintainer of OpenTV, who wrote the original — this fork keeps the credit where it is due.</string>
+    <string name="about_donation_goes_to_upstream">These donations go to the upstream maintainer of Vybra TV, who wrote the original — this fork keeps the credit where it is due.</string>
     <string name="about_licence_links_title">Licence &amp; links</string>
     <string name="about_licence_label">Licence</string>
     <string name="about_source_code">Source code</string>

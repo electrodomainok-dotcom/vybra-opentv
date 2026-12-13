@@ -6,8 +6,8 @@
 
   Pre-Android 12 backup rules (android:fullBackupContent).
 
-  OpenTV stores provider credentials (Xtream username/password, Stalker MAC, SMB password)
-  in plaintext, on-device, by design: there is no OpenTV account and no server to hold them.
+  Vybra TV stores provider credentials (Xtream username/password, Stalker MAC, SMB password)
+  in plaintext, on-device, by design: there is no Vybra TV account and no server to hold them.
   That makes the device's own storage the only correct place for them — and makes Android
   Auto Backup, which would upload the app's private directory to the user's Google Drive,
   the one path by which they could leave it.
