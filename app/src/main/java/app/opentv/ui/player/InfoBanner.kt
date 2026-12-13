@@ -37,10 +37,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.opentv.R
 import app.opentv.data.model.Programme
 import app.opentv.player.PlaybackQueue
-import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -97,14 +98,19 @@ internal fun InfoBanner(
                     modifier = Modifier.width(96.dp),
                 )
             }
-            if (item.logoUrl != null) {
-                AsyncImage(
+            // Logo o placeholder VYBRA con iniciales: nunca un hueco vacío.
+            if (!item.logoUrl.isNullOrBlank()) {
+                SubcomposeAsyncImage(
                     model = item.logoUrl,
                     contentDescription = null,
                     modifier = Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)),
+                    loading = { PlaceholderBanner(item.name) },
+                    error = { PlaceholderBanner(item.name) },
                 )
-                Spacer(Modifier.width(16.dp))
+            } else {
+                PlaceholderBanner(item.name)
             }
+            Spacer(Modifier.width(16.dp))
             Text(
                 item.name,
                 style = MaterialTheme.typography.headlineSmall,
@@ -222,3 +228,23 @@ private fun episodeLabel(programme: Programme): String? {
 private val bannerClockFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
 
 private fun formatClock(utcMillis: Long): String = bannerClockFormat.format(Date(utcMillis))
+
+@Composable
+private fun PlaceholderBanner(nombre: String) {
+    val limpio = nombre.replace(Regex("\\([^)]*\\)"), " ").trim()
+    val palabras = limpio.split(Regex("\\s+")).filter { it.isNotBlank() }
+    val iniciales = when {
+        palabras.isEmpty() -> "TV"
+        palabras.size == 1 -> palabras[0].take(2).uppercase()
+        else -> (palabras[0].take(1) + palabras[1].take(1)).uppercase()
+    }
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF3B1470), Color(0xFF7047FF)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(iniciales, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    }
+}

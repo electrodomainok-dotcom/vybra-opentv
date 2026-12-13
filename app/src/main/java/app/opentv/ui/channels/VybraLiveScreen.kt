@@ -69,7 +69,7 @@ import app.opentv.data.model.StreamKind
 import app.opentv.data.model.shownName
 import app.opentv.player.PlaybackQueue
 import app.opentv.ui.isCompactWidth
-import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import java.text.Normalizer
 import kotlinx.coroutines.launch
@@ -437,8 +437,11 @@ private fun TarjetaCanal(
         verticalArrangement = Arrangement.Center,
     ) {
         val context = LocalContext.current
+        // Nunca un hueco vacío: sin logo, cargando o con la URL caída se
+        // muestra el placeholder VYBRA con las iniciales del canal.
+        val altoLogo = if (compact) 44.dp else 56.dp
         if (!channel.logoUrl.isNullOrBlank()) {
-            AsyncImage(
+            SubcomposeAsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(channel.logoUrl)
                     // Logo redimensionado a la tarjeta: menos memoria y scroll más suave.
@@ -447,15 +450,12 @@ private fun TarjetaCanal(
                     .build(),
                 contentDescription = channel.shownName,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.height(if (compact) 44.dp else 56.dp).fillMaxWidth(),
+                modifier = Modifier.height(altoLogo).fillMaxWidth(),
+                loading = { PlaceholderLogo(channel.shownName, compact) },
+                error = { PlaceholderLogo(channel.shownName, compact) },
             )
         } else {
-            Text(
-                channel.shownName.take(2).uppercase(),
-                color = VybraCyan,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
-            )
+            PlaceholderLogo(channel.shownName, compact)
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -470,5 +470,45 @@ private fun TarjetaCanal(
         if (channel.favourite) {
             Text("★", color = VybraCyan, fontSize = 12.sp)
         }
+    }
+}
+
+/** Iniciales del canal para el placeholder: "ESPN Premium HD" -> "EP", "Telefe" -> "TE". */
+private fun inicialesCanal(nombre: String): String {
+    val limpio = nombre
+        .replace(Regex("\\([^)]*\\)"), " ")
+        .replace(Regex("(?i)\\b(HD|SD|FHD|UHD|4K|1080p|720p|576p|480p|240p)\\b"), " ")
+        .trim()
+    val palabras = limpio.split(Regex("\\s+")).filter { it.isNotBlank() }
+    return when {
+        palabras.isEmpty() -> "TV"
+        palabras.size == 1 -> palabras[0].take(2).uppercase()
+        else -> (palabras[0].take(1) + palabras[1].take(1)).uppercase()
+    }
+}
+
+/** Placeholder estilo VYBRA para canales sin logo o con logo caído. */
+@Composable
+private fun PlaceholderLogo(nombre: String, compact: Boolean) {
+    Box(
+        modifier = Modifier
+            .height(if (compact) 44.dp else 56.dp)
+            .width(if (compact) 64.dp else 80.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF3B1470), VybraViolet, Color(0xFF155E75)),
+                ),
+            )
+            .border(1.dp, VybraCyan.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            inicialesCanal(nombre),
+            color = Color.White,
+            fontSize = if (compact) 20.sp else 24.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp,
+        )
     }
 }
