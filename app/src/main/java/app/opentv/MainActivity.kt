@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
                                 Modifier.fillMaxSize()
                             },
                         ) {
-                            OpenTvApp(isTelevision = isTelevision)
+                            VybraTvApp(isTelevision = isTelevision)
                         }
                     }
                 }
@@ -279,7 +279,7 @@ object Routes {
 }
 
 @Composable
-private fun OpenTvApp(isTelevision: Boolean) {
+private fun VybraTvApp(isTelevision: Boolean) {
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val sourcesViewModel: SourcesViewModel = viewModel()

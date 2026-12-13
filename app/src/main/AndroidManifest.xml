@@ -75,7 +75,7 @@
     </queries>
 
     <application
-        android:name=".OpenTvApp"
+        android:name=".VybraTvApp"
         android:allowBackup="false"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"

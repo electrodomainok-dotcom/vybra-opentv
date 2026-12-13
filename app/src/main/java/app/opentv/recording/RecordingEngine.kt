@@ -217,7 +217,7 @@ class RecordingEngine(
 
     /**
      * Re-arm the exact alarm for every scheduled recording. Alarms are dropped on a force-stop or
-     * app update — which the boot receiver does not see — so [app.opentv.OpenTvApp] calls this on
+     * app update — which the boot receiver does not see — so [app.opentv.VybraTvApp] calls this on
      * each launch. A booking whose start slipped past while the app was dead fires almost at once;
      * re-setting an existing alarm is idempotent, so this is safe to run every time.
      */

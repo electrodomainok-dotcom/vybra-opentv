@@ -21,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-class OpenTvApp : Application(), ImageLoaderFactory {
+class VybraTvApp : Application(), ImageLoaderFactory {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /**
@@ -99,7 +99,7 @@ class OpenTvApp : Application(), ImageLoaderFactory {
                 val now = System.currentTimeMillis()
                 graph.reminderRepository.deleteEndedBefore(now)
                 graph.reminderRepository.upcoming(now).forEach {
-                    app.opentv.reminders.ReminderScheduler.set(this@OpenTvApp, it.id, it.startUtcMillis)
+                    app.opentv.reminders.ReminderScheduler.set(this@VybraTvApp, it.id, it.startUtcMillis)
                 }
             }
         }

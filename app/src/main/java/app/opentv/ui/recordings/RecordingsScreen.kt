@@ -88,7 +88,7 @@ class RecordingsViewModel(app: Application) : AndroidViewModel(app) {
         graph.recordingRepository.observeRules()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    // NB: reconciliation of orphaned "recording" rows happens in OpenTvApp at start-up (and when a
+    // NB: reconciliation of orphaned "recording" rows happens in VybraTvApp at start-up (and when a
     // stop finds no capture), NOT here — opening this screen must never disturb a live capture.
 
     fun stop(id: Long) = graph.recordingEngine.stop(id)
