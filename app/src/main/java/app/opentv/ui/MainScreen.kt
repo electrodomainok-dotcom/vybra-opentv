@@ -322,9 +322,9 @@ private fun CompactTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_opentv_logo),
-            contentDescription = "OpenTV",
-            modifier = Modifier.size(28.dp),
+            painter = painterResource(R.drawable.vybra_logo),
+            contentDescription = "VYBRA TV",
+            modifier = Modifier.width(37.dp).height(28.dp),
         )
         Spacer(Modifier.width(12.dp))
         Text(
@@ -425,21 +425,22 @@ private fun NavRail(
             .verticalScroll(railScroll),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // Brand: the logo mark alone when collapsed, the mark + "OpenTV" wordmark when open. The
-        // name stays on purpose — it's what people search for.
+        // Marca VYBRA: solo el logo cuando la barra está colapsada, logo + "VYBRA TV" al abrir.
         Row(
             Modifier.padding(horizontal = 18.dp, vertical = if (short) 2.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_opentv_logo),
-                contentDescription = "OpenTV",
-                modifier = Modifier.size(if (short) 28.dp else 34.dp),
+                painter = painterResource(R.drawable.vybra_logo),
+                contentDescription = "VYBRA TV",
+                modifier = Modifier
+                    .width(if (short) 37.dp else 45.dp)
+                    .height(if (short) 28.dp else 34.dp),
             )
             if (expanded) {
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "OpenTV",
+                    "VYBRA TV",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,

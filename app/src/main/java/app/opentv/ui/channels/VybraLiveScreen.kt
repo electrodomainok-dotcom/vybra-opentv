@@ -276,9 +276,11 @@ fun VybraLiveScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_opentv_logo),
-                contentDescription = "Vybra TV",
-                modifier = Modifier.size(if (compact) 34.dp else 44.dp),
+                painter = painterResource(R.drawable.vybra_logo),
+                contentDescription = "VYBRA TV",
+                modifier = Modifier
+                    .width(if (compact) 45.dp else 58.dp)
+                    .height(if (compact) 34.dp else 44.dp),
             )
             Spacer(Modifier.width(14.dp))
             Column {

@@ -20,7 +20,7 @@
     <string name="dl_status_failed">Failed: %1$s</string>
     <string name="dl_channel_name">Downloads</string>
     <string name="dl_channel_desc">Shows progress while a movie or show downloads.</string>
-    <string name="dl_notification_title">OpenTV — downloading</string>
+    <string name="dl_notification_title">Vybra TV — downloading</string>
     <string name="vod_download">Download</string>
     <string name="vod_downloading_pct">Downloading %1$d%%</string>
     <string name="vod_download_queued">Queued…</string>
@@ -73,7 +73,7 @@
     <string name="common_stop">Stop</string>
     <string name="common_delete">Delete</string>
     <string name="common_selected">Selected</string>
-    <string name="exit_title">Leave OpenTV?</string>
+    <string name="exit_title">Leave Vybra TV?</string>
     <string name="exit_body">You\'ll go back to your TV\'s home screen.</string>
     <string name="exit_confirm">Leave</string>
     <string name="exit_cancel">Stay</string>
@@ -123,7 +123,7 @@
     <string name="guide_open_external">Open in external player</string>
     <string name="guide_play_channel_with">Play channel with</string>
     <string name="guide_no_external_player">No external player installed</string>
-    <string name="guide_watch_in_app">Watch in OpenTV</string>
+    <string name="guide_watch_in_app">Watch in Vybra TV</string>
     <string name="guide_add_favourite">Add to favourites</string>
     <string name="guide_remove_favourite">Remove from favourites</string>
     <string name="guide_favourite_added">Added “%1$s” to favourites</string>
@@ -189,14 +189,14 @@
     <string name="rec_notification_one">Recording 1 programme</string>
     <string name="rec_notification_many">Recording %1$d programmes</string>
     <string name="rec_channel_name">Recording</string>
-    <string name="rec_channel_desc">Shown while OpenTV is recording</string>
+    <string name="rec_channel_desc">Shown while Vybra TV is recording</string>
     <string name="rec_error_nothing">Nothing was recorded</string>
     <string name="rec_error_unsupported">This stream is in a format that can\'t be recorded</string>
     <string name="rec_error_interrupted">The recording was interrupted before anything was saved</string>
     <string name="rec_error_usb_no_folder">No USB folder chosen. Open Recording settings and pick a folder on your drive.</string>
     <string name="rec_error_usb_unavailable">USB drive not available. Re-plug the drive and choose the folder again in Recording settings.</string>
     <string name="rec_background_prompt_title">Keep recording when you leave?</string>
-    <string name="rec_background_prompt_body">Android may stop this recording when the screen sleeps or you leave OpenTV. Allow OpenTV to ignore battery optimisation so recordings keep running, even in standby — the way a set-top box does.</string>
+    <string name="rec_background_prompt_body">Android may stop this recording when the screen sleeps or you leave Vybra TV. Allow Vybra TV to ignore battery optimisation so recordings keep running, even in standby — the way a set-top box does.</string>
     <string name="rec_background_prompt_allow">Allow</string>
     <string name="rec_background_prompt_not_now">Not now</string>
 
@@ -247,7 +247,7 @@
     <string name="settings_providers_subtitle">Add, remove and re-test your IPTV sources</string>
     <string name="settings_addons_title">Add-ons (Stremio)</string>
     <string name="settings_addons_subtitle">Play from Stremio add-ons you set up yourself</string>
-    <string name="addons_note">Add a Stremio add-on by pasting its manifest URL. OpenTV ships with none — you bring your own. If the add-on is debrid-backed, set your debrid key up on the add-on\'s own site and paste the personalised URL it gives you; your key stays there, never in OpenTV.</string>
+    <string name="addons_note">Add a Stremio add-on by pasting its manifest URL. Vybra TV ships with none — you bring your own. If the add-on is debrid-backed, set your debrid key up on the add-on\'s own site and paste the personalised URL it gives you; your key stays there, never in Vybra TV.</string>
     <string name="addons_url_label">Add-on manifest URL</string>
     <string name="addons_add">Add</string>
     <string name="addons_checking">Checking…</string>
@@ -342,7 +342,7 @@
     <string name="settings_subtitles_subtitle">The default for new channels. While watching, the Subtitles button on the player lets you pick a specific track or turn them off.</string>
     <string name="settings_resume_title">Resume last channel on startup</string>
     <string name="settings_external_player_title">Play channels in an external player</string>
-    <string name="settings_external_player_subtitle">Selecting a live channel opens it in your default video app (VLC, MX Player…) instead of the built-in player. Long-press a channel for “Watch in OpenTV”.</string>
+    <string name="settings_external_player_subtitle">Selecting a live channel opens it in your default video app (VLC, MX Player…) instead of the built-in player. Long-press a channel for “Watch in Vybra TV”.</string>
     <string name="settings_start_favourites_title">Open Live TV on Favourites</string>
     <string name="settings_start_favourites_subtitle">Start on your Favourites list instead of the first category. When the app opens straight into a favourite channel, the channel list in the player shows your favourites too.</string>
     <string name="settings_resume_subtitle">Open the app straight into the channel you were last watching, instead of the guide. Press Back to reach the guide.</string>
@@ -424,7 +424,7 @@
     <string name="recset_usb_change">Change folder</string>
     <string name="recset_usb_saving_to">Saving to: %1$s</string>
     <string name="recset_usb_none">No folder chosen yet</string>
-    <string name="recset_usb_hint">Plug in a USB drive or external storage formatted exFAT or FAT32, then choose a folder on it. Recordings are written straight to that folder and still play back and delete inside OpenTV.</string>
+    <string name="recset_usb_hint">Plug in a USB drive or external storage formatted exFAT or FAT32, then choose a folder on it. Recordings are written straight to that folder and still play back and delete inside Vybra TV.</string>
     <string name="recset_usb_need_folder">Choose a folder before saving to USB.</string>
     <string name="recset_usb_no_picker">No folder picker is available on this device.</string>
     <string name="recset_nas_connection">NAS connection</string>
@@ -459,11 +459,11 @@
     <string name="recset_background_allowed">Allowed</string>
     <string name="recset_background_not_allowed">Not allowed</string>
     <string name="recset_background_fix">Fix</string>
-    <string name="recset_background_desc">Android may stop recordings when the device sleeps or you leave OpenTV, unless OpenTV is allowed to ignore battery optimisation. Allowing it keeps recordings running even in standby, like a set-top box.</string>
+    <string name="recset_background_desc">Android may stop recordings when the device sleeps or you leave Vybra TV, unless Vybra TV is allowed to ignore battery optimisation. Allowing it keeps recordings running even in standby, like a set-top box.</string>
     <string name="recset_background_no_switch">Nothing to set on this device</string>
-    <string name="recset_background_no_switch_desc">This device has no battery optimisation switch for apps. OpenTV keeps a recording going on its own when you leave the app; if the device fully powers down in standby, recordings stop until it wakes.</string>
+    <string name="recset_background_no_switch_desc">This device has no battery optimisation switch for apps. Vybra TV keeps a recording going on its own when you leave the app; if the device fully powers down in standby, recordings stop until it wakes.</string>
     <string name="recset_background_on_title">Background recording is on</string>
-    <string name="recset_background_on_desc">Recordings will keep running when you leave OpenTV or the TV goes to sleep.</string>
+    <string name="recset_background_on_desc">Recordings will keep running when you leave Vybra TV or the TV goes to sleep.</string>
     <string name="recset_background_toast">Background recording enabled — recordings will keep going in the background.</string>
 
     <!-- ============================ TV guide (EPG) settings ============================ -->
@@ -479,7 +479,7 @@
     <string name="epg_suggestion_accept">Turn it on</string>
     <string name="epg_suggestion_dismiss">Not now</string>
     <!-- ============================ Sync watch history ============================ -->
-    <string name="sync_desc">Copy your continue-watching between two OpenTV devices over your own wifi — nothing leaves the house, and no account is involved.</string>
+    <string name="sync_desc">Copy your continue-watching between two Vybra TV devices over your own wifi — nothing leaves the house, and no account is involved.</string>
     <string name="sync_share_from_here">Share from here</string>
     <string name="sync_receive">Receive</string>
     <string name="sync_ready_to_share">Ready to share</string>
@@ -506,7 +506,7 @@
     <string name="sync_nas_auto">Auto-sync when the app opens</string>
 
     <!-- ============================ About ============================ -->
-    <string name="about_title">About OpenTV</string>
+    <string name="about_title">About Vybra TV</string>
     <string name="about_version">Version</string>
     <string name="about_update_available">Update available: %1$s — see the prompt to install.</string>
     <string name="about_up_to_date">You\'re on the latest version.</string>
@@ -516,9 +516,9 @@
     <string name="about_tmdb_credit">Film and show artwork and details come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="about_what_is_body">A free, open-source IPTV player for Android TV, Fire TV and phones. It\'s a player only — it doesn\'t supply channels; you connect the service you already pay for. Nothing you enter leaves your device except to talk to your own provider.</string>
     <string name="about_built_open_title">Built in the open</string>
-    <string name="about_built_open_body">OpenTV is developed openly, with AI doing a large share of the coding under human direction — that\'s stated plainly, not hidden. Because it\'s open source, no single person going away can take it down: anyone can read every line, build it, and carry it on.</string>
+    <string name="about_built_open_body">Vybra TV is built on open-source software developed in the open. Because it\'s open source, anyone can read every line, build it, and carry it on.</string>
     <string name="about_support_title">Support the project</string>
-    <string name="about_support_body">OpenTV is free and always will be — nothing is gated. If it\'s useful and you\'d like to chip in, GitHub Sponsors or a one-off tip keeps the updates coming: new features, fixes and support all come out of spare evenings. Entirely optional, and genuinely appreciated.</string>
+    <string name="about_support_body">If the open-source project Vybra TV is built on is useful to you and you\'d like to chip in, GitHub Sponsors or a one-off tip keeps its updates coming. Entirely optional, and genuinely appreciated.</string>
     <string name="about_sponsor_github">GitHub Sponsors</string>
     <string name="about_donate_paypal">Donate via PayPal</string>
     <string name="about_scan_to_donate">Scan to donate</string>
@@ -535,8 +535,8 @@
     <string name="onboarding_default_provider_name">My provider</string>
     <string name="onboarding_default_playlist_name">My playlist</string>
     <string name="onboarding_add_provider_title">Add your provider</string>
-    <string name="onboarding_add_provider_desc">OpenTV is a player. It doesn\'t supply channels — you connect the service you already pay for.</string>
-    <string name="onboarding_mode_title">How will you use OpenTV?</string>
+    <string name="onboarding_add_provider_desc">Vybra TV is a player. It doesn\'t supply channels — you connect the service you already pay for.</string>
+    <string name="onboarding_mode_title">How will you use Vybra TV?</string>
     <string name="onboarding_mode_note">A television is driven by a remote, a phone by a finger. Pick the one that fits, and you can change it later in Settings.</string>
     <string name="onboarding_xtream_login">Xtream Codes login</string>
     <string name="onboarding_m3u_url">M3U playlist URL</string>
@@ -559,7 +559,7 @@
     <string name="onboarding_working">Working…</string>
     <string name="onboarding_save_load">Save and load</string>
     <string name="onboarding_use_phone">Use my phone instead</string>
-    <string name="onboarding_privacy_note">Your provider details are stored on this device only. OpenTV has no account system and no server of its own — nothing you type here is sent anywhere except to your provider.</string>
+    <string name="onboarding_privacy_note">Your provider details are stored on this device only. Vybra TV has no account system and no server of its own — nothing you type here is sent anywhere except to your provider.</string>
 
     <!-- ============================ Phone pairing ============================ -->
     <string name="pairing_stopped">Pairing stopped</string>
@@ -625,7 +625,7 @@
     <string name="kbd_system_hint">Press OK to type</string>
     <string name="settings_section_typing">Typing</string>
     <string name="settings_system_keyboard">Use the TV\'s own keyboard</string>
-    <string name="settings_system_keyboard_desc">Search and name boxes open your device\'s keyboard instead of OpenTV\'s. Pick this for other alphabets, lower case or voice typing.</string>
+    <string name="settings_system_keyboard_desc">Search and name boxes open your device\'s keyboard instead of Vybra TV\'s. Pick this for other alphabets, lower case or voice typing.</string>
 
     <!-- ============================ Movies & shows (VOD) ============================ -->
     <string name="vod_loading_movies">Loading movies</string>

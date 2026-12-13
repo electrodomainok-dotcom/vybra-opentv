@@ -228,7 +228,7 @@ class DownloadWorker(
         val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setContentTitle(ctx.getString(R.string.dl_notification_title))
             .setContentText(title ?: ctx.getString(R.string.dl_notification_title))
-            .setSmallIcon(R.drawable.ic_opentv_logo)
+            .setSmallIcon(R.drawable.ic_vybra_notification)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setProgress(100, pct.coerceIn(0, 100), pct <= 0)

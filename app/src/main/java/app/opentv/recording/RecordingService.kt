@@ -352,9 +352,9 @@ class RecordingService : Service() {
             else -> getString(R.string.rec_notification_many, count)
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("OpenTV")
+            .setContentTitle("Vybra TV")
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_opentv_logo)
+            .setSmallIcon(R.drawable.ic_vybra_notification)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()

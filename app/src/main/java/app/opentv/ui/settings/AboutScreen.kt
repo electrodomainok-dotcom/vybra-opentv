@@ -76,7 +76,7 @@ fun AboutScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(20.dp))
 
         Section(stringResource(R.string.about_version)) {
-            Text("OpenTV ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
+            Text("VYBRA TV ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
             // Updates for the Play build come through Google Play.
             if (!BuildConfig.PLAY_STORE) Spacer(Modifier.height(12.dp))
             if (!BuildConfig.PLAY_STORE) Row(verticalAlignment = Alignment.CenterVertically) {

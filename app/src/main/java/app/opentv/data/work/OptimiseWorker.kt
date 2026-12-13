@@ -96,7 +96,7 @@ class OptimiseWorker(
         val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setContentTitle(ctx.getString(R.string.optimise_title))
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_opentv_logo)
+            .setSmallIcon(R.drawable.ic_vybra_notification)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setProgress(progress.total.coerceAtLeast(1), progress.done, progress.total <= 0)
