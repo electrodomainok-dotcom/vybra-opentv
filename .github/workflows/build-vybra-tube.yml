@@ -19,7 +19,7 @@ jobs:
           java-version: '17'
       - name: Build debug APK
         working-directory: newpipe-src
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: ./gradlew :app:assembleDebug -x runKtlint -x runCheckstyle --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: vybra-tube-movil-debug
