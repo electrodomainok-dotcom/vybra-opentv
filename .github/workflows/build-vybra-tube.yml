@@ -1,0 +1,26 @@
+name: Build Vybra Tube Movil (overlay)
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-vybra-tube]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clonar NewPipe dev y aplicar overlay Vybra
+        run: |
+          git clone --depth 1 -b dev https://github.com/electrodomainok-dotcom/NewPipe.git newpipe-src
+          cp -rv overlay/. newpipe-src/
+          cd newpipe-src && grep -n NEWPIPE_VERSION_CODE buildSrc/src/main/kotlin/ProjectConfig.kt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build debug APK
+        working-directory: newpipe-src
+        run: ./gradlew :app:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vybra-tube-movil-debug
+          path: newpipe-src/app/build/outputs/apk/debug/*.apk
