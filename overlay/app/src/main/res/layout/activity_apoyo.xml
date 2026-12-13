@@ -55,7 +55,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:padding="16dp"
-            android:text="$10.000/mes · Grupo de WhatsApp\nAcceso a grupo de WhatsApp, donde comparto suscripciones y pueden hacer preguntas · Suscribirme por Mercado Pago"
+            android:text="$10.000/mes\nAcceso a grupo de WhatsApp, donde comparto suscripciones y pueden hacer preguntas · Suscribirme por Mercado Pago"
             android:textAllCaps="false" />
 
         <Button
@@ -64,7 +64,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:padding="16dp"
-            android:text="$25.000/mes · Curso de programación Python\nCurso de programación Python + acceso a grupo de WhatsApp, donde comparto suscripciones y pueden hacer preguntas · Suscribirme por Mercado Pago"
+            android:text="$25.000/mes\nCurso de programación Python + acceso a grupo de WhatsApp, donde comparto suscripciones y pueden hacer preguntas · Suscribirme por Mercado Pago"
             android:textAllCaps="false" />
 
         <Button
