@@ -96,7 +96,7 @@ private val CLAVES_DEPORTES = arrayOf(
     "espn", "tnt sports", "tyc", "fox sports", "dsports", "directv sports",
     "bein", "sports", "deportes", "deportv", "gol tv", "futbol", "liga",
     "champions", "nba", "ufc", "wwe", "motogp", "tenis", "golf", "boxeo",
-    "afa play", "liga profesional", "premier", "laliga", "serie a",
+    "afa play", "liga profesional", "premier league", "laliga", "serie a",
     "bundesliga", "f1", "formula 1",
 )
 
@@ -109,22 +109,66 @@ private fun esDeportes(c: Channel): Boolean = c.contiene(*CLAVES_DEPORTES)
  * en la app del video. Las filas sin canales reales no se muestran
  * (EVENTOS DEL DÍA / AFA PLAY solo si hay canales que encajen de verdad).
  */
+/** Orden deportivo: premium primero, después el resto por popularidad. */
+private fun rangoDeportes(c: Channel): Int {
+    val n = c.nombreNorm()
+    return when {
+        "espn premium" in n -> 0
+        "tnt sports premium" in n -> 1
+        "tyc" in n -> 2
+        "dsports" in n || "directv sports" in n -> 3
+        "fox sports" in n -> 4
+        "tnt sports" in n -> 5
+        "espn" in n -> 6
+        "bein" in n -> 7
+        "gol tv" in n || "tigo sports" in n || "win sports" in n ||
+            "win+ futbol" in n || "claro sports" in n -> 8
+        else -> 9
+    }
+}
+
+/**
+ * Noticias argentinas más populares (las que existan en la lista), para
+ * encabezar la fila ARGENTINA. -1 = no es de las populares.
+ */
+private fun rangoNoticiasAr(c: Channel): Int {
+    val n = c.nombreNorm().trim()
+    return when {
+        n == "tn" || n.startsWith("tn ") || "todo noticias" in n -> 0
+        "c5n" in n -> 1
+        "a24" in n || "america 24" in n -> 2
+        "ln+" in n || "la nacion" in n -> 3
+        "cronica" in n -> 4
+        "canal 26" in n -> 5
+        "net tv" in n -> 6
+        "ip noticias" in n || n.startsWith("ip ") -> 7
+        else -> -1
+    }
+}
+
 private fun construirFilas(
     channels: List<Channel>,
     categoryName: Map<String, String>,
 ): List<VybraRow> {
-    // Una tarjeta por canal lógico: mejor variante de calidad, orden de lista.
-    val unicos = channels
-        .groupBy { it.groupKey.ifBlank { "id-${it.id}" } }
-        .values
-        .map { variantes -> variantes.maxByOrNull { it.qualityRank } ?: variantes.first() }
-        .sortedBy { it.sortIndex }
+    // Sin deduplicar: si un canal está repetido (HD/SD u otra señal),
+    // quedan todas sus variantes, ordenadas como en la lista.
+    val unicos = channels.sortedBy { it.sortIndex }
 
     fun grupo(c: Channel): String = c.categoryId?.let { categoryName[it] } ?: ""
     fun deGrupo(nombre: String): List<Channel> = unicos.filter { grupo(it) == nombre }
 
-    val deportesArgentina = unicos.filter { grupo(it) == "Argentina" && esDeportes(it) }
+    val deportesArgentina = unicos
+        .filter { grupo(it) == "Argentina" && esDeportes(it) }
+        .sortedWith(compareBy({ rangoDeportes(it) }, { it.sortIndex }))
     val idsDeportesAr = deportesArgentina.map { it.id }.toSet()
+
+    // ARGENTINA: primero las noticias más populares, después el resto.
+    val argentina = deGrupo("Argentina").sortedWith(
+        compareBy(
+            { c: Channel -> rangoNoticiasAr(c).takeIf { it >= 0 } ?: 99 },
+            { it.sortIndex },
+        )
+    )
 
     val filas = mutableListOf<VybraRow>()
     fun agregar(titulo: String, lista: List<Channel>) {
@@ -140,9 +184,10 @@ private fun construirFilas(
     agregar("AFA PLAY", unicos.filter { it.contiene("afa play") })
     agregar(
         "DEPORTES INTERNACIONALES",
-        unicos.filter { esDeportes(it) && it.id !in idsDeportesAr },
+        unicos.filter { esDeportes(it) && it.id !in idsDeportesAr }
+            .sortedWith(compareBy({ rangoDeportes(it) }, { it.sortIndex })),
     )
-    agregar("ARGENTINA", deGrupo("Argentina"))
+    agregar("ARGENTINA", argentina)
     agregar("CANALES DEL INTERIOR", deGrupo("Argentina Regional"))
     agregar("URUGUAY", deGrupo("Uruguay"))
     agregar("PARAGUAY", deGrupo("Paraguay"))
