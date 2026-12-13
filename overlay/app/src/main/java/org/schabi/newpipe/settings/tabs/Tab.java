@@ -330,10 +330,6 @@ public abstract class Tab {
             super(jsonObject);
         }
 
-        public String getKioskId() {
-            return kioskId;
-        }
-
         @Override
         public int getTabId() {
             return ID;
