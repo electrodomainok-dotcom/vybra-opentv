@@ -41,30 +41,30 @@
             android:textSize="16sp" />
 
         <Button
-            android:id="@+id/apoyo_nivel_5000"
+            android:id="@+id/apoyo_nivel_3000"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:padding="16dp"
-            android:text="$5.000/mes · Plataforma de streaming a elección\nSuscripción mensual · Suscribirme por Mercado Pago"
+            android:text="$3.000/mes · Para seguir mejorando mis aplicaciones\nSuscripción mensual · Suscribirme por Mercado Pago"
             android:textAllCaps="false" />
 
         <Button
-            android:id="@+id/apoyo_nivel_10000"
+            android:id="@+id/apoyo_nivel_6000"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:padding="16dp"
-            android:text="$10.000/mes\nAcceso a grupo de WhatsApp, donde comparto suscripciones y pueden hacer preguntas · Suscribirme por Mercado Pago"
+            android:text="$6.000/mes · Plataforma de streaming a elección\nSuscripción mensual · Suscribirme por Mercado Pago"
             android:textAllCaps="false" />
 
         <Button
-            android:id="@+id/apoyo_nivel_25000"
+            android:id="@+id/apoyo_nivel_19000"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:padding="16dp"
-            android:text="$25.000/mes\nCurso de programación Python + acceso a grupo de WhatsApp, donde comparto suscripciones y pueden hacer preguntas · Suscribirme por Mercado Pago"
+            android:text="$19.000/mes\nAcceso al grupo de WhatsApp + donde regalo suscripciones a los miembros + beneficios · Suscribirme por Mercado Pago"
             android:textAllCaps="false" />
 
         <Button

@@ -16,9 +16,9 @@ import org.schabi.newpipe.R;
 public class ApoyoActivity extends AppCompatActivity {
 
     private static final String INSTAGRAM_URL = "https://www.instagram.com/mathibostero";
-    private static final String LINK_5000 = "https://mpago.la/2LEDE65";
-    private static final String LINK_10000 = "https://mpago.la/1GZKQyf";
-    private static final String LINK_25000 = "https://mpago.la/292XYhH";
+    private static final String LINK_3000 = "https://mpago.la/2LEDE65";
+    private static final String LINK_6000 = "https://mpago.la/1GZKQyf";
+    private static final String LINK_19000 = "https://mpago.la/292XYhH";
 
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
@@ -26,9 +26,9 @@ public class ApoyoActivity extends AppCompatActivity {
         setContentView(R.layout.activity_apoyo);
         setTitle("Apoyame");
 
-        findViewById(R.id.apoyo_nivel_5000).setOnClickListener(v -> openUrl(LINK_5000));
-        findViewById(R.id.apoyo_nivel_10000).setOnClickListener(v -> openUrl(LINK_10000));
-        findViewById(R.id.apoyo_nivel_25000).setOnClickListener(v -> openUrl(LINK_25000));
+        findViewById(R.id.apoyo_nivel_3000).setOnClickListener(v -> openUrl(LINK_3000));
+        findViewById(R.id.apoyo_nivel_6000).setOnClickListener(v -> openUrl(LINK_6000));
+        findViewById(R.id.apoyo_nivel_19000).setOnClickListener(v -> openUrl(LINK_19000));
         findViewById(R.id.apoyo_instagram).setOnClickListener(v -> openUrl(INSTAGRAM_URL));
     }
 
