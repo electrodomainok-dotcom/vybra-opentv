@@ -1,0 +1,26 @@
+name: Build Vybra Tube TV (overlay)
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-vybra-tube-tv]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clonar SmartTube master y aplicar overlay Vybra
+        run: |
+          git clone --depth 1 --recurse-submodules --shallow-submodules -b master https://github.com/electrodomainok-dotcom/SmartTube.git smarttube-src
+          cp -rv overlay-tubetv/. smarttube-src/
+          grep -n "versionCode 24" smarttube-src/smarttubetv/build.gradle | head -2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build debug APK
+        working-directory: smarttube-src
+        run: ./gradlew :smarttubetv:assembleStbetaDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vybra-tube-tv-debug
+          path: smarttube-src/smarttubetv/build/outputs/apk/stbeta/debug/*.apk
