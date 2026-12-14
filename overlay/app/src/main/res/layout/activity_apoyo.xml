@@ -49,14 +49,6 @@
             android:text="$3.000/mes · Para seguir mejorando mis aplicaciones\nSuscripción mensual · Suscribirme por Mercado Pago"
             android:textAllCaps="false" />
 
-        <Button
-            android:id="@+id/apoyo_nivel_6000"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:padding="16dp"
-            android:text="$6.000/mes · Plataforma de streaming a elección\nSuscripción mensual · Suscribirme por Mercado Pago"
-            android:textAllCaps="false" />
 
         <Button
             android:id="@+id/apoyo_nivel_19000"
