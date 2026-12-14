@@ -12,7 +12,11 @@ jobs:
         run: |
           git clone --depth 1 -b dev https://github.com/electrodomainok-dotcom/NewPipe.git newpipe-src
           cp -rv overlay/. newpipe-src/
-          cd newpipe-src && grep -n NEWPIPE_VERSION_CODE buildSrc/src/main/kotlin/ProjectConfig.kt
+          cd newpipe-src
+          rm -rf app/src/main/java/org/schabi/newpipe/apoyo
+          rm -f app/src/main/res/layout/activity_apoyo.xml app/src/main/res/drawable-nodpi/mathibostero.jpg app/src/main/res/drawable-mdpi/volunteer_activism_ic.xml
+          grep -rn "apoyo\|Apoyame\|mpago\|mathibostero" app/src/main && exit 1 || echo "sin rastros de Apoyame"
+          grep -n NEWPIPE_VERSION_CODE buildSrc/src/main/kotlin/ProjectConfig.kt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -24,4 +28,4 @@ jobs:
         with:
           name: vybra-tube-movil-debug
           path: newpipe-src/app/build/outputs/apk/debug/*.apk
-# retrigger 1797151088
+# retrigger 1797269430

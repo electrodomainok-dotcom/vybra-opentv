@@ -82,11 +82,6 @@
             android:launchMode="singleTask" />
 
         <activity
-            android:name=".apoyo.ApoyoActivity"
-            android:exported="false"
-            android:label="Apoyame" />
-
-        <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"
             android:label="@string/settings" />
