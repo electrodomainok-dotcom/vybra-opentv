@@ -227,7 +227,7 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
             problems += summary.feedsFailed
             runCatching { graph.recordingEngine.rescanSeriesRules() }
             val doneMessage = if (channels > 0) {
-                "Lista actualizada · $channels canales"
+                "Actualizacion Completada"
             } else {
                 "No se pudo actualizar. Revisá tu conexión e intentá de nuevo."
             }
