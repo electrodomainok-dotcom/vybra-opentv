@@ -26,3 +26,5 @@ Licencia: GPL-3.0, igual que el proyecto original.
 Primera compilación Vybra: 2026-12-10.
 
 - Home filas temáticas estilo video + optimización anti-pausas (2026-12-13, v34).
+
+- Botón "Actualizar" en barra lateral (2026-12-15, v39): re-baja la lista y limpia caché de logos.
