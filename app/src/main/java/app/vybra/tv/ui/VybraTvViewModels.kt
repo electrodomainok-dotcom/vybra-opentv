@@ -212,7 +212,8 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshAll() {
         viewModelScope.launch {
-            _ui.value = _ui.value.copy(syncing = true, syncMessage = "Refreshing…")
+            _ui.value = _ui.value.copy(syncing = true, syncMessage = "Actualizando…")
+            StatusBus.set("Actualizando…")
             val now = System.currentTimeMillis()
             var channels = 0
             var problems = 0
@@ -225,15 +226,15 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
             val summary = graph.epgRepository.syncAll(now, force = true)
             problems += summary.feedsFailed
             runCatching { graph.recordingEngine.rescanSeriesRules() }
-            _ui.value = _ui.value.copy(
-                syncing = false,
-                syncMessage = if (problems == 0) {
-                    "Refreshed $channels channels, guide matched " +
-                        "${summary.channelsMatched} of ${summary.channelsTotal}."
-                } else {
-                    "Refreshed $channels channels, $problems problem(s) — see Guide settings."
-                },
-            )
+            val doneMessage = if (channels > 0) {
+                "Lista actualizada · $channels canales"
+            } else {
+                "No se pudo actualizar. Revisá tu conexión e intentá de nuevo."
+            }
+            _ui.value = _ui.value.copy(syncing = false, syncMessage = doneMessage)
+            StatusBus.set(doneMessage)
+            kotlinx.coroutines.delay(4000)
+            if (StatusBus.message.value == doneMessage) StatusBus.set(null)
         }
     }
 

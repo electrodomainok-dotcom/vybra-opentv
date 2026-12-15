@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
@@ -131,6 +132,15 @@ fun MainScreen(
     // CatalogRepository). Recordings is never a content type, so it always stays — which also means
     // there is always at least one tab and never a blank shell, even with all three types off.
     val context = LocalContext.current
+    // VYBRA "Actualizar": re-baja la lista del panel y limpia la caché de logos
+    // (Coil) para que las portadas nuevas se vean sin cerrar la app. No toca
+    // favoritos ni el código guardado.
+    val onRefreshClick: () -> Unit = {
+        val loader = coil.Coil.imageLoader(context)
+        loader.memoryCache?.clear()
+        Thread { runCatching { loader.diskCache?.clear() } }.start()
+        onRefresh()
+    }
     val settings = remember { AppSettings.get(context) }
     val liveEnabled by settings.liveEnabled.collectAsState()
     val moviesEnabled by settings.moviesEnabled.collectAsState()
@@ -221,6 +231,7 @@ fun MainScreen(
             CompactTopBar(
                 title = stringResource(tab.labelRes),
                 activeProfileName = activeProfileName,
+                onRefresh = onRefreshClick,
                 onOpenSearch = onOpenSearch,
                 onOpenProfiles = onOpenProfiles,
                 onOpenSettings = onOpenSettings,
@@ -244,6 +255,7 @@ fun MainScreen(
             tabs = visibleTabs,
             current = tab,
             onSelect = { tab = it },
+            onRefresh = onRefreshClick,
             onOpenSearch = onOpenSearch,
             onOpenSettings = onOpenSettings,
             onOpenProfiles = onOpenProfiles,
@@ -310,6 +322,7 @@ private fun StatusBar() {
 private fun CompactTopBar(
     title: String,
     activeProfileName: String,
+    onRefresh: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -335,6 +348,9 @@ private fun CompactTopBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        IconButton(onClick = onRefresh) {
+            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.nav_refresh))
+        }
         IconButton(onClick = onOpenSearch) {
             Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_search))
         }
@@ -388,6 +404,7 @@ private fun NavRail(
     tabs: List<Tab>,
     current: Tab,
     onSelect: (Tab) -> Unit,
+    onRefresh: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenProfiles: () -> Unit,
@@ -468,6 +485,9 @@ private fun NavRail(
         // vertical scroll, and it was the mechanism that let Settings overflow off-screen.
         Spacer(Modifier.height(if (short) 4.dp else 24.dp))
 
+        // VYBRA: "Actualizar" debajo de las secciones principales (demo aprobada
+        // por Mathias 2026-12-15), antes de Buscar/Ajustes.
+        RailItem(Icons.Filled.Refresh, stringResource(R.string.nav_refresh), expanded, false, itemPadding, onRefresh)
         RailItem(Icons.Filled.Search, stringResource(R.string.nav_search), expanded, false, itemPadding, onOpenSearch)
         RailItem(Icons.Filled.Person, activeProfileName, expanded, false, itemPadding, onOpenProfiles)
         RailItem(Icons.Filled.Settings, stringResource(R.string.nav_settings), expanded, false, itemPadding, onOpenSettings)

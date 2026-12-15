@@ -14,8 +14,8 @@ android {
         applicationId = "com.vybra.tv"
         minSdk = 23
         targetSdk = 36
-        versionCode = 38
-        versionName = "vybra-38"
+        versionCode = 39
+        versionName = "vybra-39"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

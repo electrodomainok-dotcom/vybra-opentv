@@ -52,6 +52,7 @@
     <string name="nav_recordings">Grabaciones</string>
     <string name="nav_search">Buscar</string>
     <string name="nav_settings">Ajustes</string>
+    <string name="nav_refresh">Actualizar</string>
     <string name="my_view_continue_watching">Seguir viendo</string>
     <string name="my_view_favourites">Favoritos</string>
     <string name="my_view_watched">Visto</string>
