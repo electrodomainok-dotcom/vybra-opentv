@@ -162,6 +162,7 @@ dependencies {
     implementation(libs.media3.muxer)
     implementation(libs.cast.framework)
     implementation(libs.androidx.mediarouter)
+    implementation(libs.androidx.appcompat)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
