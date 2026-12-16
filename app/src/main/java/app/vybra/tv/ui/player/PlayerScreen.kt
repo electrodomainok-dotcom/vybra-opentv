@@ -63,6 +63,9 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -217,6 +220,26 @@ fun PlayerScreen(
     // Digits typed on the remote accumulate here, then jump to that channel number after a beat.
     var numberEntry by remember { mutableStateOf("") }
     var paused by remember { mutableStateOf(false) }
+    // VYBRA: transmitir a la TV (Chromecast/Android TV en la misma Wi-Fi).
+    val vybraCast = remember { app.vybra.tv.player.VybraCast(context) }
+    val casting by vybraCast.casting.collectAsState()
+    val castDevice by vybraCast.deviceName.collectAsState()
+    val castError by vybraCast.error.collectAsState()
+    fun currentChannel() = variants.firstOrNull { it.id == currentId }
+    fun castCurrent() {
+        val ch = currentChannel() ?: return
+        if (vybraCast.load(ch.shownName, ch.streamUrl, ch.logoUrl)) {
+            controller.player.playWhenReady = false
+        }
+    }
+    DisposableEffect(vybraCast) {
+        vybraCast.onSessionStarted = { castCurrent() }
+        vybraCast.onSessionEnded = { controller.player.playWhenReady = !paused }
+        onDispose { vybraCast.onSessionStarted = null; vybraCast.onSessionEnded = null }
+    }
+    LaunchedEffect(currentId, casting) {
+        if (casting) castCurrent()
+    }
     var resizeMode by remember { mutableIntStateOf(settings.playerResizeMode.value) }
 
     var controlsVisible by remember { mutableStateOf(true) }
@@ -832,6 +855,32 @@ fun PlayerScreen(
             }
         }
 
+        if (casting && !inPip) {
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(top = 28.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.82f))
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            ) {
+                Text(
+                    "Transmitiendo a ${castDevice ?: "la TV"} · el celular es el control",
+                    color = Color.White, style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        }
+        castError?.let { msg ->
+            LaunchedEffect(msg) {
+                kotlinx.coroutines.delay(6000)
+                vybraCast.clearError()
+            }
+            Box(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.88f))
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            ) { Text(msg, color = Color.White) }
+        }
+
         // Stream health, top-left, for as long as the viewer has it switched on.
         val stats = liveStats
         if (statsOverlay && stats != null && !inPip && !channelListVisible) {
@@ -982,7 +1031,8 @@ fun PlayerScreen(
                             focus = true,
                         ) {
                             paused = !paused
-                            controller.player.playWhenReady = !paused
+                            if (casting) vybraCast.togglePause()
+                            else controller.player.playWhenReady = !paused
                             interaction++
                         },
                     )
@@ -992,6 +1042,32 @@ fun PlayerScreen(
                         })
                     }
 
+                    if (vybraCast.available) {
+                        add(ChipSpec(Icons.Filled.Cast,
+                            if (casting) "En la TV" else "Transmitir", casting) {
+                            interaction++
+                            val activity = context.findActivity()
+                            if (activity != null) {
+                                val selector = androidx.mediarouter.media.MediaRouteSelector.Builder()
+                                    .addControlCategory(
+                                        com.google.android.gms.cast.CastMediaControlIntent
+                                            .categoryForCast("CC1AD845"),
+                                    ).build()
+                                androidx.mediarouter.app.MediaRouteChooserDialog(activity).apply {
+                                    routeSelector = selector
+                                    show()
+                                }
+                            }
+                        })
+                    }
+                    if (casting) {
+                        add(ChipSpec(Icons.Filled.VolumeDown, "Vol −", false) {
+                            vybraCast.volume(-0.1); interaction++
+                        })
+                        add(ChipSpec(Icons.Filled.VolumeUp, "Vol +", false) {
+                            vybraCast.volume(0.1); interaction++
+                        })
+                    }
                     add(ChipSpec(Icons.Filled.Info, stringResource(R.string.player_info), false) {
                         showBanner(currentId, expand = true)
                     })
