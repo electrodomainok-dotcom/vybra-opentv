@@ -14,8 +14,8 @@ android {
         applicationId = "com.vybra.tv"
         minSdk = 23
         targetSdk = 36
-        versionCode = 41
-        versionName = "vybra-41"
+        versionCode = 42
+        versionName = "vybra-42"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -160,9 +160,6 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.media3.muxer)
-    implementation(libs.cast.framework)
-    implementation(libs.androidx.mediarouter)
-    implementation(libs.androidx.appcompat)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
