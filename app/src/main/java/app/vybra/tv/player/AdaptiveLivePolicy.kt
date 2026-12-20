@@ -13,9 +13,9 @@ package app.vybra.tv.player
  * unbounded delay.
  */
 internal object AdaptiveLivePolicy {
-    const val DEFAULT_TARGET_MILLIS = 30_000L
-    const val REBUFFER_STEP_MILLIS = 5_000L
-    const val MAX_TARGET_MILLIS = 60_000L
+    const val DEFAULT_TARGET_MILLIS = 18_000L
+    const val REBUFFER_STEP_MILLIS = 4_000L
+    const val MAX_TARGET_MILLIS = 45_000L
 
     fun appliesTo(isLive: Boolean, url: String): Boolean =
         isLive && url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)

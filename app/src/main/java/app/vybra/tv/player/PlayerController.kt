@@ -30,6 +30,7 @@ import androidx.media3.exoplayer.drm.FrameworkMediaDrm
 import androidx.media3.exoplayer.drm.LocalMediaDrmCallback
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import app.vybra.tv.core.AppSettings
@@ -173,6 +174,10 @@ class PlayerController(
     private var consecutiveFailures = 0
     private var currentLiveTargetMillis = AdaptiveLivePolicy.DEFAULT_TARGET_MILLIS
     private var currentReachedReady = false
+    private var stallJob: Job? = null
+    private var trackCheckJob: Job? = null
+    private var stallRecoveries = 0
+    private val rebufferTimestamps = mutableListOf<Long>()
 
     private val liveTargetPreferences = context.getSharedPreferences(
         LIVE_TARGET_PREFERENCES,
@@ -312,6 +317,11 @@ class PlayerController(
         }
 
     val player: ExoPlayer = ExoPlayer.Builder(context)
+        .setBandwidthMeter(
+            DefaultBandwidthMeter.Builder(context)
+                .setInitialBitrateEstimate(4_000_000L)
+                .build(),
+        )
         .setSeekBackIncrementMs(SEEK_INCREMENT_MILLIS)
         .setSeekForwardIncrementMs(SEEK_INCREMENT_MILLIS)
         .setMediaSourceFactory(
@@ -367,6 +377,14 @@ class PlayerController(
                         !dvr &&
                         current?.let(::usesAdaptiveHlsPolicy) == true
                     ) {
+                        // VYBRA v42: señal inestable (3 recargas en 1 min) -> suplente sola.
+                        if (failover?.hasNext == true &&
+                            StallPolicy.recordRebuffer(rebufferTimestamps, System.currentTimeMillis())
+                        ) {
+                            rebufferTimestamps.clear()
+                            advanceFailover()
+                            return
+                        }
                         val learnedTarget = AdaptiveLivePolicy.targetAfterRebuffer(currentLiveTargetMillis)
                         if (learnedTarget != currentLiveTargetMillis) {
                             currentLiveTargetMillis = learnedTarget
@@ -382,6 +400,9 @@ class PlayerController(
                         Player.STATE_READY -> {
                             consecutiveFailures = 0
                             currentReachedReady = true
+                            // VYBRA v43: si esta señal abrió sin audio usable
+                            // (o sin video) y queda suplente, saltar sola.
+                            scheduleSignalQualityCheck(tuneGeneration)
                             State.Playing(title)
                         }
                         Player.STATE_IDLE -> _state.value
@@ -449,6 +470,7 @@ class PlayerController(
         // reaches the player, so we never stack prepares.
         switchJob?.cancel()
         timeoutJob?.cancel()
+        stallJob?.cancel()
         // Audio "Off" is a per-stream choice: a channel that came up silent with no hint why
         // would look broken, so tuning to a different stream brings audio back.
         if (current?.url != request.url && isAudioDisabled) enableAudio()
@@ -456,6 +478,8 @@ class PlayerController(
         // VYBRA: cada sintonía arranca por la principal; las suplentes quedan
         // en orden por si esta señal falla.
         failover = VybraFailover(request.url, request.backupUrls)
+        rebufferTimestamps.clear()
+        stallRecoveries = 0
         failoverArmed = request.backupUrls.isNotEmpty()
         app.vybra.tv.diagnostics.PlaybackBusy.set(this, true)
 
@@ -475,8 +499,40 @@ class PlayerController(
         if (current == null) return false
         tracker.advance() ?: return false
         consecutiveFailures = 0
+        rebufferTimestamps.clear()
         tuneCandidate(restart = false)
         return true
+    }
+
+    /**
+     * VYBRA v43: cadena completa también por calidad de señal. Unos segundos
+     * después de READY (para que las pistas terminen de aparecer), si la
+     * señal actual no tiene audio usable o no tiene video y todavía queda
+     * una suplente, se avanza a la siguiente: principal → suplente 1 → 2 → …
+     * hasta encontrar una con imagen y sonido o agotar la cadena.
+     */
+    private fun scheduleSignalQualityCheck(generation: Int) {
+        if (preview || dvr || liveRecording) return
+        if (current?.isLive != true || failover?.hasNext != true) return
+        trackCheckJob?.cancel()
+        trackCheckJob = scope.launch {
+            delay(TRACK_CHECK_DELAY_MILLIS)
+            if (tuneGeneration != generation || !currentReachedReady) return@launch
+            if (player.playbackState != Player.STATE_READY) return@launch
+            val groups = _tracks.value.groups
+            val hasUsableVideo = groups.any { it.type == C.TRACK_TYPE_VIDEO && it.isSupported }
+            val hasUsableAudio = groups.any { it.type == C.TRACK_TYPE_AUDIO && it.isSupported }
+            if (SignalQualityPolicy.shouldAdvance(
+                    isLive = current?.isLive == true,
+                    hasNextBackup = failover?.hasNext == true,
+                    hasUsableVideo = hasUsableVideo,
+                    hasUsableAudio = hasUsableAudio,
+                    audioDisabledByUser = isAudioDisabled,
+                )
+            ) {
+                advanceFailover()
+            }
+        }
     }
 
     /** Sintoniza la candidata actual (principal o suplente) en el mismo reproductor. */
@@ -536,6 +592,8 @@ class PlayerController(
             playWhenReady = true
             prepare()
         }
+
+        startStallWatchdog(generation)
 
         // A stream that never starts — a licence that never answers, a server that holds the
         // connection open — would otherwise leave the spinner up for good. Give up cleanly so
@@ -615,6 +673,44 @@ class PlayerController(
         val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return 80
         if (uri.port > 0) return uri.port
         return if (uri.scheme.equals("https", ignoreCase = true)) 443 else 80
+    }
+
+    /**
+     * VYBRA v42 anti-tilde: un vivo que queda BUFFERING o con la posición
+     * congelada 8 s (sin error que dispare el failover) pasa solo a la
+     * suplente; sin suplente se re-sintoniza la misma señal en silencio.
+     */
+    private fun startStallWatchdog(generation: Int) {
+        stallJob?.cancel()
+        if (preview || dvr || liveRecording) return
+        stallJob = scope.launch {
+            var lastPosition = -1L
+            var lastAdvanceAt = System.currentTimeMillis()
+            var bufferingSince = 0L
+            while (tuneGeneration == generation) {
+                delay(1_000)
+                val req = current ?: break
+                if (!req.isLive || !currentReachedReady || !player.playWhenReady) {
+                    lastAdvanceAt = System.currentTimeMillis()
+                    bufferingSince = 0L
+                    continue
+                }
+                val now = System.currentTimeMillis()
+                val pos = player.currentPosition
+                if (pos != lastPosition) { lastPosition = pos; lastAdvanceAt = now }
+                if (player.playbackState == Player.STATE_BUFFERING) {
+                    if (bufferingSince == 0L) bufferingSince = now
+                } else bufferingSince = 0L
+                val bufferingMs = if (bufferingSince == 0L) 0L else now - bufferingSince
+                if (StallPolicy.isStalled(bufferingMs, now - lastAdvanceAt)) {
+                    if (advanceFailover()) break
+                    if (stallRecoveries >= StallPolicy.MAX_STALL_RECOVERIES) break
+                    stallRecoveries++
+                    tuneCandidate(restart = true)
+                    break
+                }
+            }
+        }
     }
 
     fun retry() {
@@ -751,6 +847,8 @@ class PlayerController(
     fun stop() {
         switchJob?.cancel()
         timeoutJob?.cancel()
+        stallJob?.cancel()
+        trackCheckJob?.cancel()
         tuneGeneration++
         current = null
         failover = null
@@ -765,6 +863,8 @@ class PlayerController(
     fun release() {
         switchJob?.cancel()
         timeoutJob?.cancel()
+        stallJob?.cancel()
+        trackCheckJob?.cancel()
         tuneGeneration++
         failover = null
         failoverArmed = false
@@ -781,7 +881,7 @@ class PlayerController(
         /** ExoPlayer's "do not retry" sentinel. */
         const val C_TIME_UNSET = androidx.media3.common.C.TIME_UNSET
 
-        const val SWITCH_DEBOUNCE_MILLIS = 120L // Vybra: zapping fluido, debounce mínimo
+        const val SWITCH_DEBOUNCE_MILLIS = 80L // Vybra: zapping fluido, debounce mínimo
         const val SEEK_INCREMENT_MILLIS = 15_000L
         const val INITIAL_BACKOFF_MILLIS = 500L
         const val MAX_BACKOFF_MILLIS = 8_000L
@@ -792,7 +892,8 @@ class PlayerController(
         // VYBRA failover: con suplentes, la principal muerta se abandona rápido.
         const val FAILOVER_LOAD_RETRIES = 2
         const val FAILOVER_MAX_BACKOFF_MILLIS = 2_000L
-        const val FAILOVER_STARTUP_TIMEOUT_MILLIS = 12_000L
+        const val FAILOVER_STARTUP_TIMEOUT_MILLIS = 8_000L
+        const val TRACK_CHECK_DELAY_MILLIS = 4_000L // VYBRA v43: gracia para que aparezcan las pistas
         const val PRECONNECT_COOLDOWN_MILLIS = 60_000L
         const val AUTO_RESTART_DELAY_MILLIS = 1_500L
         const val LIVE_TARGET_PREFERENCES = "adaptive_live_targets_v1"

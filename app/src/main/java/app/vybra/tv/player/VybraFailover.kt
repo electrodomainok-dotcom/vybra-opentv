@@ -64,3 +64,25 @@ internal class VybraFailover(primaryUrl: String, backupUrls: List<String>) {
                 ?: emptyList()
     }
 }
+
+/**
+ * VYBRA v43: una señal que abre pero sin audio usable (o sin video) también
+ * es una señal mala: el cliente ve el canal mudo o la pantalla negra y el
+ * failover por error nunca se dispara porque no hay error. Si queda una
+ * suplente sin probar, se salta a la siguiente de la cadena; si era la
+ * última, se deja como está (video mudo es mejor que pantalla de error).
+ * Si el cliente apagó el audio a propósito, no se toca nada.
+ */
+internal object SignalQualityPolicy {
+    fun shouldAdvance(
+        isLive: Boolean,
+        hasNextBackup: Boolean,
+        hasUsableVideo: Boolean,
+        hasUsableAudio: Boolean,
+        audioDisabledByUser: Boolean,
+    ): Boolean {
+        if (!isLive || !hasNextBackup) return false
+        if (!hasUsableVideo) return true
+        return !hasUsableAudio && !audioDisabledByUser
+    }
+}

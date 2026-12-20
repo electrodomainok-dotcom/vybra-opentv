@@ -69,7 +69,8 @@ object ServiceLocator {
         val streamingHttpClient: OkHttpClient by lazy {
             httpClient.newBuilder()
                 .callTimeout(0, TimeUnit.MILLISECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
+                .connectTimeout(8, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .retryOnConnectionFailure(true)

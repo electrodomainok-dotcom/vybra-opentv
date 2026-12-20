@@ -25,19 +25,19 @@ class AdaptiveLivePolicyTest {
 
     @Test
     fun `new channels start at the safety target`() {
-        assertThat(AdaptiveLivePolicy.targetFor(null)).isEqualTo(30_000L)
+        assertThat(AdaptiveLivePolicy.targetFor(null)).isEqualTo(18_000L)
     }
 
     @Test
     fun `a rebuffer moves only that channel one safety step farther back`() {
-        assertThat(AdaptiveLivePolicy.targetAfterRebuffer(30_000L)).isEqualTo(35_000L)
-        assertThat(AdaptiveLivePolicy.targetAfterRebuffer(35_000L)).isEqualTo(40_000L)
+        assertThat(AdaptiveLivePolicy.targetAfterRebuffer(18_000L)).isEqualTo(22_000L)
+        assertThat(AdaptiveLivePolicy.targetAfterRebuffer(22_000L)).isEqualTo(26_000L)
     }
 
     @Test
     fun `broken or stale saved values are bounded`() {
-        assertThat(AdaptiveLivePolicy.targetFor(5_000L)).isEqualTo(30_000L)
-        assertThat(AdaptiveLivePolicy.targetFor(90_000L)).isEqualTo(60_000L)
-        assertThat(AdaptiveLivePolicy.targetAfterRebuffer(60_000L)).isEqualTo(60_000L)
+        assertThat(AdaptiveLivePolicy.targetFor(5_000L)).isEqualTo(18_000L)
+        assertThat(AdaptiveLivePolicy.targetFor(90_000L)).isEqualTo(45_000L)
+        assertThat(AdaptiveLivePolicy.targetAfterRebuffer(45_000L)).isEqualTo(45_000L)
     }
 }
