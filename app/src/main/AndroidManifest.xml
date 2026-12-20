@@ -195,7 +195,7 @@
         </provider>
 
             <meta-data
-            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="app.vybra.tv.player.VybraCastOptionsProvider" />
+            android:name="vybra.sin.cast"
+            android:value="sin-cast" />
     </application>
 </manifest>
