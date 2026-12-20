@@ -175,6 +175,7 @@ class PlayerController(
     private var currentLiveTargetMillis = AdaptiveLivePolicy.DEFAULT_TARGET_MILLIS
     private var currentReachedReady = false
     private var stallJob: Job? = null
+    private var trackCheckJob: Job? = null
     private var stallRecoveries = 0
     private val rebufferTimestamps = mutableListOf<Long>()
 
@@ -399,6 +400,9 @@ class PlayerController(
                         Player.STATE_READY -> {
                             consecutiveFailures = 0
                             currentReachedReady = true
+                            // VYBRA v43: si esta señal abrió sin audio usable
+                            // (o sin video) y queda suplente, saltar sola.
+                            scheduleSignalQualityCheck(tuneGeneration)
                             State.Playing(title)
                         }
                         Player.STATE_IDLE -> _state.value
@@ -498,6 +502,37 @@ class PlayerController(
         rebufferTimestamps.clear()
         tuneCandidate(restart = false)
         return true
+    }
+
+    /**
+     * VYBRA v43: cadena completa también por calidad de señal. Unos segundos
+     * después de READY (para que las pistas terminen de aparecer), si la
+     * señal actual no tiene audio usable o no tiene video y todavía queda
+     * una suplente, se avanza a la siguiente: principal → suplente 1 → 2 → …
+     * hasta encontrar una con imagen y sonido o agotar la cadena.
+     */
+    private fun scheduleSignalQualityCheck(generation: Int) {
+        if (preview || dvr || liveRecording) return
+        if (current?.isLive != true || failover?.hasNext != true) return
+        trackCheckJob?.cancel()
+        trackCheckJob = scope.launch {
+            delay(TRACK_CHECK_DELAY_MILLIS)
+            if (tuneGeneration != generation || !currentReachedReady) return@launch
+            if (player.playbackState != Player.STATE_READY) return@launch
+            val groups = _tracks.value.groups
+            val hasUsableVideo = groups.any { it.type == C.TRACK_TYPE_VIDEO && it.isSupported }
+            val hasUsableAudio = groups.any { it.type == C.TRACK_TYPE_AUDIO && it.isSupported }
+            if (SignalQualityPolicy.shouldAdvance(
+                    isLive = current?.isLive == true,
+                    hasNextBackup = failover?.hasNext == true,
+                    hasUsableVideo = hasUsableVideo,
+                    hasUsableAudio = hasUsableAudio,
+                    audioDisabledByUser = isAudioDisabled,
+                )
+            ) {
+                advanceFailover()
+            }
+        }
     }
 
     /** Sintoniza la candidata actual (principal o suplente) en el mismo reproductor. */
@@ -813,6 +848,7 @@ class PlayerController(
         switchJob?.cancel()
         timeoutJob?.cancel()
         stallJob?.cancel()
+        trackCheckJob?.cancel()
         tuneGeneration++
         current = null
         failover = null
@@ -828,6 +864,7 @@ class PlayerController(
         switchJob?.cancel()
         timeoutJob?.cancel()
         stallJob?.cancel()
+        trackCheckJob?.cancel()
         tuneGeneration++
         failover = null
         failoverArmed = false
@@ -856,6 +893,7 @@ class PlayerController(
         const val FAILOVER_LOAD_RETRIES = 2
         const val FAILOVER_MAX_BACKOFF_MILLIS = 2_000L
         const val FAILOVER_STARTUP_TIMEOUT_MILLIS = 8_000L
+        const val TRACK_CHECK_DELAY_MILLIS = 4_000L // VYBRA v43: gracia para que aparezcan las pistas
         const val PRECONNECT_COOLDOWN_MILLIS = 60_000L
         const val AUTO_RESTART_DELAY_MILLIS = 1_500L
         const val LIVE_TARGET_PREFERENCES = "adaptive_live_targets_v1"

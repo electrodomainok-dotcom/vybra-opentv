@@ -1,6 +1,7 @@
 package app.vybra.tv
 
 import app.vybra.tv.data.parser.M3uParser
+import app.vybra.tv.player.SignalQualityPolicy
 import app.vybra.tv.player.VybraFailover
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -107,5 +108,61 @@ class VybraFailoverTest {
             "https://suplente1.example/a.m3u8",
             "https://suplente2.example/a.m3u8",
         ).inOrder()
+    }
+
+    @Test
+    fun `la cadena prueba principal y todas las suplentes en orden`() {
+        val failover = VybraFailover(
+            primaryUrl = "https://principal.example/a.m3u8",
+            backupUrls = listOf(
+                "https://suplente1.example/a.m3u8",
+                "https://suplente2.example/a.m3u8",
+                "https://suplente3.example/a.m3u8",
+            ),
+        )
+        assertThat(failover.candidates).containsExactly(
+            "https://principal.example/a.m3u8",
+            "https://suplente1.example/a.m3u8",
+            "https://suplente2.example/a.m3u8",
+            "https://suplente3.example/a.m3u8",
+        ).inOrder()
+        assertThat(failover.advance()).isEqualTo("https://suplente1.example/a.m3u8")
+        assertThat(failover.advance()).isEqualTo("https://suplente2.example/a.m3u8")
+        assertThat(failover.advance()).isEqualTo("https://suplente3.example/a.m3u8")
+        assertThat(failover.advance()).isNull()
+    }
+
+    @Test
+    fun `sin audio usable salta a la suplente si queda alguna`() {
+        // Video sin audio + suplente disponible -> avanzar.
+        assertThat(SignalQualityPolicy.shouldAdvance(
+            isLive = true, hasNextBackup = true,
+            hasUsableVideo = true, hasUsableAudio = false,
+            audioDisabledByUser = false,
+        )).isTrue()
+        // Audio sin video (pantalla negra) + suplente -> avanzar.
+        assertThat(SignalQualityPolicy.shouldAdvance(
+            isLive = true, hasNextBackup = true,
+            hasUsableVideo = false, hasUsableAudio = true,
+            audioDisabledByUser = false,
+        )).isTrue()
+        // Con imagen y sonido -> quedarse.
+        assertThat(SignalQualityPolicy.shouldAdvance(
+            isLive = true, hasNextBackup = true,
+            hasUsableVideo = true, hasUsableAudio = true,
+            audioDisabledByUser = false,
+        )).isFalse()
+        // Última señal de la cadena: no hay a dónde saltar.
+        assertThat(SignalQualityPolicy.shouldAdvance(
+            isLive = true, hasNextBackup = false,
+            hasUsableVideo = true, hasUsableAudio = false,
+            audioDisabledByUser = false,
+        )).isFalse()
+        // El cliente apagó el audio a propósito -> no tocar.
+        assertThat(SignalQualityPolicy.shouldAdvance(
+            isLive = true, hasNextBackup = true,
+            hasUsableVideo = true, hasUsableAudio = false,
+            audioDisabledByUser = true,
+        )).isFalse()
     }
 }
