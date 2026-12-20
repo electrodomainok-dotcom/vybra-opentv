@@ -1050,8 +1050,8 @@ fun PlayerScreen(
                             if (activity != null) {
                                 val selector = androidx.mediarouter.media.MediaRouteSelector.Builder()
                                     .addControlCategory(
-                                        com.google.android.gms.cast.CastMediaControlIntent
-                                            .categoryForCast("CC1AD845"),
+                                        "vybra.sin.cast"
+                                             ,
                                     ).build()
                                 androidx.mediarouter.app.MediaRouteChooserDialog(activity).apply {
                                     routeSelector = selector
