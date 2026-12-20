@@ -14,6 +14,6 @@ class VybraCast(@Suppress("UNUSED_PARAMETER") context: Context) {
     var onSessionEnded: (() -> Unit)? = null
     fun load(title: String, url: String, logoUrl: String?): Boolean = false
     fun togglePause() = Unit
-    fun setVolume(delta: Double) = Unit
+    fun volume(delta: Double) = Unit
     fun clearError() = Unit
 }
