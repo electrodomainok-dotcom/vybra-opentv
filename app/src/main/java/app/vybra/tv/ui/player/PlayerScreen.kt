@@ -1048,15 +1048,7 @@ fun PlayerScreen(
                             interaction++
                             val activity = context.findActivity()
                             if (activity != null) {
-                                val selector = androidx.mediarouter.media.MediaRouteSelector.Builder()
-                                    .addControlCategory(
-                                        "vybra.sin.cast"
-                                             ,
-                                    ).build()
-                                androidx.mediarouter.app.MediaRouteChooserDialog(activity).apply {
-                                    routeSelector = selector
-                                    show()
-                                }
+                                // Vybra v42 sin Cast: sin selector MediaRoute
                             }
                         })
                     }
