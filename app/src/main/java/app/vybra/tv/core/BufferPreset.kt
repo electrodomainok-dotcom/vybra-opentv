@@ -28,7 +28,7 @@ enum class BufferPreset(
     // Vybra: arranca con 1,5 s (zapping fluido) y el colchón crece solo hasta
     // 45-120 s anti-pausas; tras una pausa pide 6 s antes de seguir, para no
     // entrar en el ciclo pausa-rebuffer-pausa sin esperar 10 s mirando el spinner.
-    DEFAULT(45_000, 120_000, 1_500, 6_000),
+    DEFAULT(60_000, 120_000, 1_000, 2_500),
     SMALL(5_000, 15_000, 1_000, 2_000),
     MEDIUM(10_000, 30_000, 2_000, 4_000),
     LARGE(30_000, 105_000, 5_000, 10_000),
